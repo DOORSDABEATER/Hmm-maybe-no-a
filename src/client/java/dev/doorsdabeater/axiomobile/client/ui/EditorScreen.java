@@ -3,6 +3,7 @@ package dev.doorsdabeater.axiomobile.client.ui;
 import dev.doorsdabeater.axiomobile.editor.EditorHistory;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
 import dev.doorsdabeater.axiomobile.editor.EditorTool;
+import dev.doorsdabeater.axiomobile.io.SchematicData;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -126,7 +127,9 @@ public final class EditorScreen extends Screen {
         graphics.fill(panelLeft, bottom - FOOTER_HEIGHT, right, bottom, 0xFF202A3B);
         graphics.text(font, "TOOL  /  " + session.activeTool().displayName().toUpperCase(),
             panelLeft + 13, bottom - 18, 0xFFD6E4F8);
-        graphics.text(font, notice, panelLeft + 160, bottom - 18, 0xFF9EADC2);
+        SchematicData loaded = session.loadedSchematic();
+        String status = loaded == null ? notice : "SCHEM " + loaded.width() + "x" + loaded.height() + "x" + loaded.length();
+        graphics.text(font, status, panelLeft + 160, bottom - 18, 0xFF9EADC2);
         graphics.text(font, "SCROLL  •  ESC CLOSE", right - 126, bottom - 18, 0xFF9EADC2);
     }
 
@@ -170,9 +173,12 @@ public final class EditorScreen extends Screen {
             int y = contentTop + (local / columns) * (tileHeight + TILE_GAP);
             if (mouseX >= x && mouseX <= x + tileWidth && mouseY >= y && mouseY <= y + tileHeight) {
                 EditorSession.getInstance().setActiveTool(TOOLS[i]);
-                notice = TOOLS[i] == EditorTool.SCHEMATICS
-                    ? "Schematic formats are being added"
-                    : "Tool selected";
+                if (TOOLS[i] == EditorTool.SCHEMATICS) {
+                    SchematicData loaded = EditorSession.getInstance().loadedSchematic();
+                    notice = loaded == null ? "Use /axiomobile import <file path>" : "Schematic loaded";
+                } else {
+                    notice = "Tool selected";
+                }
                 return true;
             }
         }
