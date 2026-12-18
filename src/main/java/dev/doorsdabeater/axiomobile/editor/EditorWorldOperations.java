@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -139,6 +140,93 @@ public final class EditorWorldOperations {
         });
         history.execute(new BlockSnapshotOperation(level, before, after, "Cut " + region.volume() + " blocks"));
         return clipboard;
+    }
+
+
+    /** Duplicates a selected cuboid at an offset without clearing the source. */
+    public static void duplicate(LevelAccessor level, BlockRegion region, int dx, int dy, int dz,
+                                 EditorHistory history) {
+        checkSize(region);
+        BlockRegion destination = region.translate(dx, dy, dz);
+        checkSize(destination);
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> captured = new LinkedHashMap<>();
+        forEach(region, pos -> captured.put(pos, level.getBlockState(pos)));
+        captured.forEach((pos, state) -> {
+            BlockPos target = pos.offset(dx, dy, dz);
+            before.put(target, level.getBlockState(target));
+            after.put(target, state);
+        });
+        history.execute(new BlockSnapshotOperation(level, before, after,
+            "Duplicate " + region.volume() + " blocks"));
+    }
+
+    /** Mirrors a selected cuboid around its X or Z centre while preserving block orientation. */
+    public static void mirror(LevelAccessor level, BlockRegion region, boolean alongX,
+                              EditorHistory history) {
+        checkSize(region);
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> captured = new LinkedHashMap<>();
+        forEach(region, pos -> captured.put(pos, level.getBlockState(pos)));
+        captured.forEach((pos, state) -> {
+            before.put(pos, state);
+            int x = alongX ? region.minX() + region.maxX() - pos.getX() : pos.getX();
+            int z = alongX ? pos.getZ() : region.minZ() + region.maxZ() - pos.getZ();
+            BlockPos target = new BlockPos(x, pos.getY(), z);
+            after.put(target, state.mirror(alongX ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK));
+        });
+        history.execute(new BlockSnapshotOperation(level, before, after,
+            "Mirror selection along " + (alongX ? "X" : "Z")));
+    }
+
+    /** Paints a filled spherical brush, recording all affected states for undo. */
+    public static int paintSphere(LevelAccessor level, BlockPos center, int radius, BlockState paint,
+                                  EditorHistory history) {
+        if (radius < 1 || radius > 24) throw new IllegalArgumentException("Brush radius must be 1-24");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        int squared = radius * radius;
+        for (int y = -radius; y <= radius; y++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int x = -radius; x <= radius; x++) {
+                    if (x*x + y*y + z*z > squared) continue;
+                    BlockPos pos = center.offset(x, y, z);
+                    BlockState old = level.getBlockState(pos);
+                    if (old.equals(paint)) continue;
+                    before.put(pos, old);
+                    after.put(pos, paint);
+                }
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Brush paint " + before.size() + " blocks"));
+        return before.size();
+    }
+
+    /** Replaces blocks in a spherical brush only when they match the requested source state. */
+    public static int replaceSphere(LevelAccessor level, BlockPos center, int radius, BlockState from,
+                                    BlockState to, EditorHistory history) {
+        if (radius < 1 || radius > 24) throw new IllegalArgumentException("Brush radius must be 1-24");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        int squared = radius * radius;
+        for (int y = -radius; y <= radius; y++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int x = -radius; x <= radius; x++) {
+                    if (x*x + y*y + z*z > squared) continue;
+                    BlockPos pos = center.offset(x, y, z);
+                    BlockState old = level.getBlockState(pos);
+                    if (!old.equals(from)) continue;
+                    before.put(pos, old);
+                    after.put(pos, to);
+                }
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Brush replace " + before.size() + " blocks"));
+        return before.size();
     }
 
     private static void forEach(BlockRegion region, java.util.function.Consumer<BlockPos> action) {
