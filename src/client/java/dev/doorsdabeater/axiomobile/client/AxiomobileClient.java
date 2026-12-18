@@ -2,6 +2,7 @@ package dev.doorsdabeater.axiomobile.client;
 
 import dev.doorsdabeater.axiomobile.Axiomobile;
 import dev.doorsdabeater.axiomobile.client.ui.EditorScreen;
+import dev.doorsdabeater.axiomobile.client.ui.SelectionRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -30,6 +31,7 @@ public final class AxiomobileClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        SelectionRenderer.register();
         KeyMappingHelper.registerKeyMapping(OPEN_EDITOR_KEY);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
             dispatcher.register(ClientCommands.literal("axiomobile")
