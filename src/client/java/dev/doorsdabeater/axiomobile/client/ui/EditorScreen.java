@@ -38,6 +38,10 @@ public final class EditorScreen extends Screen {
     private int redoLeft;
     private int closeLeft;
     private int commandY;
+    private int settingMinusLeft;
+    private int settingPlusLeft;
+    private int settingBlockLeft;
+    private int settingY;
     private String notice = "Ready";
     private int actionLeft;
     private int actionWidth;
@@ -70,7 +74,11 @@ public final class EditorScreen extends Screen {
         actionLeft = panelLeft + 14 + toolAreaWidth + 12;
         actionWidth = Math.max(48, (panelLeft + panelWidth - actionLeft - 14 - TILE_GAP) / 2);
         tileHeight = UiScale.clamp(UiScale.touchTarget(width, height), 34, 46);
-        actionTop = panelTop + HEADER_HEIGHT + 40;
+        actionTop = panelTop + HEADER_HEIGHT + 56;
+        settingY = panelTop + HEADER_HEIGHT + 29;
+        settingMinusLeft = actionLeft + Math.max(0, actionWidth - 76);
+        settingPlusLeft = settingMinusLeft + 25;
+        settingBlockLeft = actionLeft;
         int actionBottom = panelTop + panelHeight - FOOTER_HEIGHT - 8;
         actionHeight = Math.max(24, Math.min(tileHeight,
             (actionBottom - actionTop - 3 * TILE_GAP) / 4));
@@ -118,7 +126,15 @@ public final class EditorScreen extends Screen {
         // Split tool palette and contextual action inspector.
         graphics.fill(panelLeft + 8, contentTop - 5, right - 8, contentBottom, 0x66101823);
         graphics.fill(actionLeft - 8, contentTop - 5, right - 8, contentBottom, 0x331E2A3B);
-        graphics.text(font, "SELECTION / ACTIONS", actionLeft, contentTop + 2, 0xFFB9C9E2);
+        graphics.text(font, "TOOL OPTIONS", actionLeft, contentTop + 2, 0xFFB9C9E2);
+        EditorSession optionSession = EditorSession.getInstance();
+        graphics.fill(settingBlockLeft, settingY, settingBlockLeft + Math.max(62, actionWidth - 84), settingY + 19, 0xFF29364A);
+        graphics.text(font, optionSession.brushBlock().replace("minecraft:", "").toUpperCase(), settingBlockLeft + 5, settingY + 6, 0xFFE0E9F7);
+        graphics.fill(settingMinusLeft, settingY, settingMinusLeft + 21, settingY + 19, 0xFF35445C);
+        graphics.centeredText(font, Component.literal("-"), settingMinusLeft + 10, settingY + 5, 0xFFFFFFFF);
+        graphics.fill(settingPlusLeft, settingY, settingPlusLeft + 21, settingY + 19, 0xFF35445C);
+        graphics.centeredText(font, Component.literal("+"), settingPlusLeft + 10, settingY + 5, 0xFFFFFFFF);
+        graphics.text(font, "R " + optionSession.brushRadius(), settingPlusLeft + 25, settingY + 6, 0xFFD6E4F8);
         EditorSession session = EditorSession.getInstance();
         int selected = session.activeTool().ordinal();
         int visibleRows = Math.max(1, (contentBottom - contentTop) / (tileHeight + TILE_GAP));
@@ -182,8 +198,8 @@ public final class EditorScreen extends Screen {
     private boolean executeActiveTool() {
         EditorTool tool = EditorSession.getInstance().activeTool();
         String command = switch (tool) {
-            case BRUSH, PAINT -> brushCommand("minecraft:stone");
-            case SCULPT, TERRAIN -> "axm terrain raise 3 minecraft:stone";
+            case BRUSH, PAINT -> brushCommand(EditorSession.getInstance().brushBlock());
+            case SCULPT, TERRAIN -> "axm terrain raise " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock();
             case SMOOTH -> "axm smooth";
             case FILL -> "axm set minecraft:stone";
             case REPLACE -> "axm replace minecraft:dirt minecraft:stone";
@@ -191,7 +207,7 @@ public final class EditorScreen extends Screen {
             case MOVE -> "axm move 0 0 1";
             case ROTATE -> "axm rotate";
             case MIRROR -> "axm mirror x";
-            case DUPLICATE -> "axm duplicate 0 0 4";
+            case DUPLICATE -> "axm duplicate 0 0 " + EditorSession.getInstance().transformDistance();
             default -> null;
         };
         if (command == null) return false;
@@ -206,7 +222,7 @@ public final class EditorScreen extends Screen {
             && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
             target = blockHit.getBlockPos();
         }
-        return "axm brush paint 3 " + block + " " + target.getX() + " " + target.getY() + " " + target.getZ();
+        return "axm brush paint " + EditorSession.getInstance().brushRadius() + " " + block + " " + target.getX() + " " + target.getY() + " " + target.getZ();
     }
 
     private void sendServerCommand(String command, String label) {
@@ -230,6 +246,13 @@ public final class EditorScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         double mouseX = event.x();
         double mouseY = event.y();
+
+        if (mouseY >= settingY && mouseY <= settingY + 19) {
+            EditorSession options = EditorSession.getInstance();
+            if (mouseX >= settingMinusLeft && mouseX <= settingMinusLeft + 21) { options.setBrushRadius(options.brushRadius() - 1); options.setTerrainRadius(options.terrainRadius() - 1); notice = "Brush radius: " + options.brushRadius(); return true; }
+            if (mouseX >= settingPlusLeft && mouseX <= settingPlusLeft + 21) { options.setBrushRadius(options.brushRadius() + 1); options.setTerrainRadius(options.terrainRadius() + 1); notice = "Brush radius: " + options.brushRadius(); return true; }
+            if (mouseX >= settingBlockLeft && mouseX < settingMinusLeft) { notice = "Block: " + options.cycleBrushBlock(); return true; }
+        }
 
         if (mouseY >= actionTop && mouseY < actionTop + 4 * (actionHeight + TILE_GAP)) {
             int col = (int) ((mouseX - actionLeft) / (actionWidth + TILE_GAP));
