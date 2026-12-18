@@ -83,7 +83,8 @@ Do not spend the next development cycle on multiplayer collaboration or blueprin
 - Reversible block snapshots and bounded undo/redo.
 - Cuboid copy/cut/paste, fill/replace, move and 90-degree rotation.
 - Duplicate and X/Z mirror operations.
-- Expand selection bounds.
+- Atomic multi-copy stack operation with a single undo record and destination-overflow checks.
+- Expand and shrink selection bounds; clear and inspect selection.
 - Spherical block paint/replace brushes.
 - Single-step terrain raise/lower and conservative six-neighbour smoothing.
 - Client action panel can mark selection corners from the targeted block and invoke several server-side tools.
