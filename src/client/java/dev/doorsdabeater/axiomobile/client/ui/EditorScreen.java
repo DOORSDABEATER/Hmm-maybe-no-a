@@ -215,6 +215,7 @@ public final class EditorScreen extends Screen {
         if (index == 2 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "SMOOTH TERRAIN";
         if (index == 1 && tool == EditorTool.FILL) return "ERASE SELECTION";
         if (index == 1 && tool == EditorTool.SELECT) return "CLEAR SELECTION";
+        if (index == 1 && tool == EditorTool.BOX_SELECT) return "MARK CORNER B";
         if (index == 2 && tool == EditorTool.SELECT) return "SELECTION INFO";
         if (index != 0) return ACTION_LABELS[index];
         return switch (tool) {
@@ -376,6 +377,11 @@ public final class EditorScreen extends Screen {
                 if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
                     EditorSession.getInstance().clearSelection();
                     sendServerCommand("axm selection clear", "CLEAR SELECTION");
+                    return true;
+                }
+                if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.BOX_SELECT) {
+                    String command = selectionMarkCommand(false);
+                    if (command != null) sendServerCommand(command, "MARK B");
                     return true;
                 }
                 if (index == 2 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
