@@ -14,6 +14,7 @@ public final class EditorSession {
     private int brushRadius = 3;
     private int terrainRadius = 3;
     private int transformDistance = 4;
+    private int stackCount = 3;
     private int blockPaletteIndex;
     private static final String[] BLOCK_PALETTE = {"minecraft:stone", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:oak_planks", "minecraft:glass", "minecraft:grass_block", "minecraft:dirt", "minecraft:sand", "minecraft:deepslate", "minecraft:bricks", "minecraft:quartz_block", "minecraft:glowstone"};
 
@@ -36,6 +37,8 @@ public final class EditorSession {
     public void setTerrainRadius(int radius) { terrainRadius = Math.max(1, Math.min(24, radius)); }
     public int transformDistance() { return transformDistance; }
     public void setTransformDistance(int distance) { transformDistance = Math.max(1, Math.min(64, distance)); }
+    public int stackCount() { return stackCount; }
+    public void setStackCount(int count) { stackCount = Math.max(1, Math.min(32, count)); }
     public String brushBlock() { return BLOCK_PALETTE[blockPaletteIndex]; }
     public String cycleBrushBlock() { blockPaletteIndex = (blockPaletteIndex + 1) % BLOCK_PALETTE.length; return brushBlock(); }
 }
