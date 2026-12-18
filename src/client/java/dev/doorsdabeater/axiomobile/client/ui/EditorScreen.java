@@ -180,11 +180,15 @@ public final class EditorScreen extends Screen {
             settingName = "—";
             settingValue = 0;
         }
-        graphics.fill(settingMinusLeft, settingValueY, settingMinusLeft + 21, settingValueY + 19, 0xFF35445C);
-        graphics.centeredText(font, Component.literal("-"), settingMinusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
-        graphics.fill(settingPlusLeft, settingValueY, settingPlusLeft + 21, settingValueY + 19, 0xFF35445C);
-        graphics.centeredText(font, Component.literal("+"), settingPlusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
-        graphics.text(font, settingName + " " + settingValue, actionLeft, settingValueY + 6, 0xFFD6E4F8);
+        if (hasNumericSetting(activeTool)) {
+            graphics.fill(settingMinusLeft, settingValueY, settingMinusLeft + 21, settingValueY + 19, 0xFF35445C);
+            graphics.centeredText(font, Component.literal("-"), settingMinusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
+            graphics.fill(settingPlusLeft, settingValueY, settingPlusLeft + 21, settingValueY + 19, 0xFF35445C);
+            graphics.centeredText(font, Component.literal("+"), settingPlusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
+            graphics.text(font, settingName + " " + settingValue, actionLeft, settingValueY + 6, 0xFFD6E4F8);
+        } else {
+            graphics.text(font, settingName, actionLeft, settingValueY + 6, 0xFFD6E4F8);
+        }
         String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
         String cornerB = optionSession.cornerB() == null ? "—" : optionSession.cornerB().toShortString();
         graphics.text(font, "A " + cornerA + "   B " + cornerB, actionLeft, settingValueY + 24, 0xFF9EADC2);
@@ -233,6 +237,14 @@ public final class EditorScreen extends Screen {
             : loaded == null ? notice : "SCHEM " + loaded.width() + "x" + loaded.height() + "x" + loaded.length();
         graphics.text(font, status, panelLeft + 160, bottom - 18, 0xFF9EADC2);
         graphics.text(font, "SCROLL  •  ESC CLOSE", right - 126, bottom - 18, 0xFF9EADC2);
+    }
+
+    private boolean hasNumericSetting(EditorTool tool) {
+        return switch (tool) {
+            case MOVE, ROTATE, RESIZE, STACK, MIRROR, DUPLICATE,
+                 BRUSH, PAINT, SCULPT, TERRAIN -> true;
+            default -> false;
+        };
     }
 
     private String actionLabel(int index) {
@@ -396,7 +408,8 @@ public final class EditorScreen extends Screen {
             }
             return true;
         }
-        if (mouseY >= settingValueY && mouseY <= settingValueY + 19
+        if (hasNumericSetting(options.activeTool())
+            && mouseY >= settingValueY && mouseY <= settingValueY + 19
             && mouseX >= settingMinusLeft && mouseX <= settingPlusLeft + 21) {
             int delta = mouseX < settingPlusLeft ? -1 : 1;
             switch (options.activeTool()) {
