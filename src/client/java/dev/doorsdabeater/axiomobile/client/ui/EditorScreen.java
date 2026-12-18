@@ -147,7 +147,7 @@ public final class EditorScreen extends Screen {
             int y = actionTop + (i / 2) * (actionHeight + TILE_GAP);
             graphics.fill(x, y, x + actionWidth, y + actionHeight, 0xFF35445C);
             graphics.fill(x, y, x + actionWidth, y + 1, 0xFF536C8E);
-            graphics.centeredText(font, Component.literal(ACTION_LABELS[i]),
+            graphics.centeredText(font, Component.literal(actionLabel(i)),
                 x + actionWidth / 2, y + (actionHeight - 8) / 2, 0xFFF1F5FC);
         }
 
@@ -159,6 +159,54 @@ public final class EditorScreen extends Screen {
         String status = loaded == null ? notice : "SCHEM " + loaded.width() + "x" + loaded.height() + "x" + loaded.length();
         graphics.text(font, status, panelLeft + 160, bottom - 18, 0xFF9EADC2);
         graphics.text(font, "SCROLL  •  ESC CLOSE", right - 126, bottom - 18, 0xFF9EADC2);
+    }
+
+    private String actionLabel(int index) {
+        EditorTool tool = EditorSession.getInstance().activeTool();
+        if (index != 0) return ACTION_LABELS[index];
+        return switch (tool) {
+            case BRUSH, PAINT -> "APPLY BRUSH";
+            case SCULPT, TERRAIN -> "RAISE TERRAIN";
+            case SMOOTH -> "SMOOTH AREA";
+            case FILL -> "FILL STONE";
+            case REPLACE -> "REPLACE DIRT";
+            case RESIZE -> "EXPAND";
+            case MOVE -> "MOVE +Z";
+            case ROTATE -> "ROTATE 90";
+            case MIRROR -> "MIRROR X";
+            case DUPLICATE -> "DUPLICATE";
+            default -> ACTION_LABELS[index];
+        };
+    }
+
+    private boolean executeActiveTool() {
+        EditorTool tool = EditorSession.getInstance().activeTool();
+        String command = switch (tool) {
+            case BRUSH, PAINT -> brushCommand("minecraft:stone");
+            case SCULPT, TERRAIN -> "axm terrain raise 3 minecraft:stone";
+            case SMOOTH -> "axm smooth";
+            case FILL -> "axm set minecraft:stone";
+            case REPLACE -> "axm replace minecraft:dirt minecraft:stone";
+            case RESIZE -> "axm expand 1";
+            case MOVE -> "axm move 0 0 1";
+            case ROTATE -> "axm rotate";
+            case MIRROR -> "axm mirror x";
+            case DUPLICATE -> "axm duplicate 0 0 4";
+            default -> null;
+        };
+        if (command == null) return false;
+        sendServerCommand(command, actionLabel(0));
+        return true;
+    }
+
+    private String brushCommand(String block) {
+        net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.core.BlockPos target = client.player != null ? client.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
+        if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult blockHit
+            && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            target = blockHit.getBlockPos();
+        }
+        return "axm brush paint 3 " + block + " " + target.getX() + " " + target.getY() + " " + target.getZ();
     }
 
     private void sendServerCommand(String command, String label) {
@@ -191,6 +239,7 @@ public final class EditorScreen extends Screen {
             int y = actionTop + row * (actionHeight + TILE_GAP);
             if (col >= 0 && col < 2 && row >= 0 && row < 4
                 && mouseX >= x && mouseX <= x + actionWidth && mouseY >= y && mouseY <= y + actionHeight) {
+                if (index == 0 && executeActiveTool()) return true;
                 if (index == 0 || index == 1) {
                     net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
                     net.minecraft.core.BlockPos target = client.player != null ? client.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
