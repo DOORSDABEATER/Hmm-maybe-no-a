@@ -66,14 +66,28 @@ Use Minecraft/Fabric rendering and input APIs that are available on Android Java
 - Do not silently run commands as OP; use a dedicated, permission-checked protocol for editor actions.
 - Keep the single-player integrated server on the same authoritative path.
 
-## Implementation stages
+## Current priority (user-directed)
 
-1. Build stability, editor hotkey, adaptive shell, and input abstraction.
-2. Selection visualization and touch/mouse selection with server synchronization.
-3. Core transforms and clipboard with robust history.
-4. Brush engine and masks.
-5. Blueprint/schematic placement and export.
-6. Advanced terrain, biome, path, annotation, and modelling tools.
-7. Multiplayer collaboration, performance work, and Android device testing.
+Do not spend the next development cycle on multiplayer collaboration or blueprint/schematic import/export. Keep the existing single-player/server-authoritative command path working, but prioritize the actual building tools and Android interaction.
+
+1. Make selection usable: crosshair targeting, selection outline/markers, box selection, freehand/lasso/magic selection, expand/shrink and selection masks.
+2. Make transforms reliable: move, rotate, resize, mirror, duplicate, stack, extrude, erase and smear, with previews and correct undo/redo.
+3. Complete the brush engine: radius, falloff, masks, spacing, palette, paint, noise/gradient paint and eyedropper.
+4. Complete terrain editing: sculpt, raise/lower, smooth, blend, roughen, flatten and terrain preview.
+5. Add utility tools: fill/replace, biome painting, path, ruler, annotations, block analysis, world properties and settings.
+6. Polish the Axiom-inspired desktop workspace and touch-first Android layout, then test on the user's actual launcher.
+7. Return to blueprints/schematics and expanded multiplayer collaboration only after core editing feels solid.
+
+## Implemented foundations
+
+- Reversible block snapshots and bounded undo/redo.
+- Cuboid copy/cut/paste, fill/replace, move and 90-degree rotation.
+- Duplicate and X/Z mirror operations.
+- Expand selection bounds.
+- Spherical block paint/replace brushes.
+- Single-step terrain raise/lower and conservative six-neighbour smoothing.
+- Client action panel can mark selection corners from the targeted block and invoke several server-side tools.
+
+These are foundations, not a claim that every palette tool is finished. Selection visualization, live drag previews, advanced brush falloff/masks, and true terrain sculpting remain outstanding.
 
 A feature is not complete until it is wired to the editor model, usable from both touch and desktop input, validated on the server, and tested in-game. A successful CI compile alone is not an in-game verification.
