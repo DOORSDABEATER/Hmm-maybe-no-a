@@ -139,18 +139,21 @@ public final class EditorScreen extends Screen {
         graphics.text(font, "TOOL OPTIONS", actionLeft, contentTop + 2, 0xFFB9C9E2);
         EditorSession optionSession = EditorSession.getInstance();
         EditorTool activeTool = optionSession.activeTool();
-        boolean blockSetting = activeTool == EditorTool.BRUSH || activeTool == EditorTool.PAINT
-            || activeTool == EditorTool.SCULPT || activeTool == EditorTool.TERRAIN;
+        boolean brushSetting = activeTool == EditorTool.BRUSH || activeTool == EditorTool.PAINT;
+        boolean blockSetting = brushSetting || activeTool == EditorTool.SCULPT || activeTool == EditorTool.TERRAIN;
         if (blockSetting) {
             int settingRight = actionLeft + actionWidth * 2 + TILE_GAP;
             int settingMid = actionLeft + actionWidth + TILE_GAP / 2;
             graphics.fill(settingBlockLeft, settingY, settingRight, settingY + 19, 0xFF29364A);
-            graphics.fill(settingMid, settingY, settingMid + 1, settingY + 19, 0xFF536C8E);
+            if (brushSetting) {
+                graphics.fill(settingMid, settingY, settingMid + 1, settingY + 19, 0xFF536C8E);
+            }
             graphics.text(font, "BLOCK  " + optionSession.brushBlock().replace("minecraft:", "").toUpperCase(),
                 settingBlockLeft + 5, settingY + 6, 0xFFE0E9F7);
-            graphics.text(font, "SHAPE  " + (optionSession.cubeBrush() ? "CUBE" : "SPHERE"),
-                settingMid + 5, settingY + 6, 0xFFE0E9F7);
-        } else {
+            if (brushSetting) {
+                graphics.text(font, "SHAPE  " + (optionSession.cubeBrush() ? "CUBE" : "SPHERE"),
+                    settingMid + 5, settingY + 6, 0xFFE0E9F7);
+            }
             graphics.text(font, "ACTIVE TOOL SETTINGS", settingBlockLeft, settingY + 6, 0xFF9EADC2);
         }
         String settingName;
@@ -159,15 +162,22 @@ public final class EditorScreen extends Screen {
             settingName = "COPIES";
             settingValue = optionSession.stackCount();
         } else if (activeTool == EditorTool.MOVE || activeTool == EditorTool.DUPLICATE
-                || activeTool == EditorTool.MIRROR || activeTool == EditorTool.ROTATE) {
+                || activeTool == EditorTool.MIRROR || activeTool == EditorTool.ROTATE
+                || activeTool == EditorTool.RESIZE) {
             settingName = "OFFSET";
             settingValue = optionSession.transformDistance();
         } else if (activeTool == EditorTool.SCULPT || activeTool == EditorTool.TERRAIN) {
             settingName = "TERRAIN R";
             settingValue = optionSession.terrainRadius();
-        } else {
+        } else if (activeTool == EditorTool.BRUSH || activeTool == EditorTool.PAINT) {
             settingName = "BRUSH R";
             settingValue = optionSession.brushRadius();
+        } else if (activeTool == EditorTool.SELECT || activeTool == EditorTool.BOX_SELECT) {
+            settingName = "SELECT";
+            settingValue = 0;
+        } else {
+            settingName = "—";
+            settingValue = 0;
         }
         graphics.fill(settingMinusLeft, settingValueY, settingMinusLeft + 21, settingValueY + 19, 0xFF35445C);
         graphics.centeredText(font, Component.literal("-"), settingMinusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
@@ -231,6 +241,9 @@ public final class EditorScreen extends Screen {
         if (index == 1 && tool == EditorTool.FILL) return "ERASE SELECTION";
         if (index == 1 && tool == EditorTool.SELECT) return "CLEAR SELECTION";
         if (index == 1 && tool == EditorTool.BOX_SELECT) return "MARK CORNER B";
+        if (index == 0 && tool == EditorTool.BOX_SELECT
+            && EditorSession.getInstance().cornerA() != null
+            && EditorSession.getInstance().cornerB() == null) return "MARK CORNER B";
         if (index == 1 && tool == EditorTool.RESIZE) return "SHRINK " + EditorSession.getInstance().transformDistance();
         if (index == 2 && tool == EditorTool.SELECT) return "SELECTION INFO";
         if (index == 3 && tool == EditorTool.SELECT) return "MEASURE";
@@ -272,7 +285,9 @@ public final class EditorScreen extends Screen {
             case STACK -> "axm stack " + EditorSession.getInstance().stackCount() + " 0 0 " + EditorSession.getInstance().transformDistance();
             case COPY -> "axm copy";
             case PASTE -> "axm paste";
-            case SELECT, BOX_SELECT -> selectionMarkCommand(true);
+            case SELECT -> selectionMarkCommand(true);
+            case BOX_SELECT -> selectionMarkCommand(EditorSession.getInstance().cornerA() == null
+                || EditorSession.getInstance().cornerB() != null);
             default -> null;
         };
         if (command == null) {
@@ -291,7 +306,9 @@ public final class EditorScreen extends Screen {
             return null;
         }
         net.minecraft.core.BlockPos pos = hit.getBlockPos();
-        EditorSession.getInstance().markCorner(first, pos);
+        EditorSession session = EditorSession.getInstance();
+        if (first && session.cornerB() != null) session.clearSelection();
+        session.markCorner(first, pos);
         return "axm " + (first ? "pos1 " : "pos2 ") + pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
@@ -368,7 +385,8 @@ public final class EditorScreen extends Screen {
             && (options.activeTool() == EditorTool.BRUSH || options.activeTool() == EditorTool.PAINT
                 || options.activeTool() == EditorTool.SCULPT || options.activeTool() == EditorTool.TERRAIN)) {
             int settingMid = actionLeft + actionWidth + TILE_GAP / 2;
-            if (mouseX >= settingMid) {
+            boolean brushSetting = options.activeTool() == EditorTool.BRUSH || options.activeTool() == EditorTool.PAINT;
+            if (brushSetting && mouseX >= settingMid) {
                 boolean cube = options.cycleBrushShape();
                 if (cube && options.brushRadius() > 15) options.setBrushRadius(15);
                 notice = "Brush shape: " + (cube ? "CUBE" : "SPHERE");
