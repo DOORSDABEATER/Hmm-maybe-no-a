@@ -86,7 +86,13 @@ public final class EditorCommands {
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
                             .executes(ctx -> terrain(ctx.getSource().getPlayerOrException(), -1,
                                 IntegerArgumentType.getInteger(ctx, "radius"),
-                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())))))
+                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()))))
+                    .then(Commands.literal("flatten")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
+                            .then(Commands.argument("block", StringArgumentType.word())
+                                .executes(ctx -> terrainFlatten(ctx.getSource().getPlayerOrException(),
+                                    IntegerArgumentType.getInteger(ctx, "radius"),
+                                    resolveBlock(StringArgumentType.getString(ctx, "block"))))))))
                 .then(Commands.literal("brush")
                     .then(Commands.literal("paint")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
@@ -418,6 +424,19 @@ public final class EditorCommands {
                 direction, fill, ServerEditorSessions.get(player).history());
             player.sendSystemMessage(Component.literal((direction > 0 ? "Raised " : "Lowered ")
                 + count + " terrain columns."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+
+    private static int terrainFlatten(ServerPlayer player, int radius, BlockState fill) {
+        try {
+            int count = EditorWorldOperations.terrainFlatten(level(player), player.blockPosition(), radius,
+                fill, ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Flattened terrain: changed " + count + " blocks."));
             return 1;
         } catch (IllegalArgumentException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
