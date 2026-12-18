@@ -33,7 +33,8 @@ public final class EditorScreen extends Screen {
     private static final int FOOTER_HEIGHT = 28;
     private static final int TILE_GAP = 7;
 
-    private int scrollOffset;\n    private int actionScrollOffset;
+    private int scrollOffset;
+    private int actionScrollOffset;
     private int panelLeft;
     private int panelTop;
     private int panelWidth;
