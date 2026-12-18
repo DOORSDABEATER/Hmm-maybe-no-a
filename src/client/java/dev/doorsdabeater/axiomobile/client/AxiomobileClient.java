@@ -23,12 +23,13 @@ public final class AxiomobileClient implements ClientModInitializer {
     private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
         Identifier.fromNamespaceAndPath("axiomobile", "editor")
     );
-    private static final KeyMapping OPEN_EDITOR_KEY = KeyMappingHelper.registerKeyMapping(
-        new KeyMapping("key.axiomobile.open_editor", InputConstants.Type.KEYSYM, InputConstants.KEY_J, KEY_CATEGORY)
+    private static final KeyMapping OPEN_EDITOR_KEY = new KeyMapping(
+        "key.axiomobile.open_editor", InputConstants.Type.KEYSYM, InputConstants.KEY_J, KEY_CATEGORY
     );
 
     @Override
     public void onInitializeClient() {
+        KeyMappingHelper.registerKeyMapping(OPEN_EDITOR_KEY);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
             dispatcher.register(ClientCommands.literal("axiomobile")
                 .executes(context -> openEditor())
