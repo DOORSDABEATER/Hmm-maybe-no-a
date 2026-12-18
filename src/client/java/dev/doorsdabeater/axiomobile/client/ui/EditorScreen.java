@@ -1,5 +1,6 @@
 package dev.doorsdabeater.axiomobile.client.ui;
 
+import dev.doorsdabeater.axiomobile.client.AxiomobileClient;
 import dev.doorsdabeater.axiomobile.editor.EditorHistory;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
 import dev.doorsdabeater.axiomobile.editor.EditorTool;
@@ -241,6 +242,12 @@ public final class EditorScreen extends Screen {
         int maxOffset = Math.max(0, (int) Math.ceil((double) TOOLS.length / columns) - rows);
         scrollOffset = UiScale.clamp(scrollOffset - (int) Math.signum(verticalAmount), 0, maxOffset);
         return true;
+    }
+
+    @Override
+    public void onClose() {
+        AxiomobileClient.markEditorClosed();
+        super.onClose();
     }
 
     @Override
