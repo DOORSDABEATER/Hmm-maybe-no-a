@@ -56,6 +56,20 @@ public final class EditorCommands {
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
                         .executes(ctx -> expand(ctx.getSource().getPlayerOrException(),
                             IntegerArgumentType.getInteger(ctx, "amount")))))
+                .then(Commands.literal("smooth")
+                    .executes(ctx -> smooth(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("terrain")
+                    .then(Commands.literal("raise")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
+                            .then(Commands.argument("block", StringArgumentType.word())
+                                .executes(ctx -> terrain(ctx.getSource().getPlayerOrException(), 1,
+                                    IntegerArgumentType.getInteger(ctx, "radius"),
+                                    resolveBlock(StringArgumentType.getString(ctx, "block")))))))
+                    .then(Commands.literal("lower")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
+                            .executes(ctx -> terrain(ctx.getSource().getPlayerOrException(), -1,
+                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())))))
                 .then(Commands.literal("brush")
                     .then(Commands.literal("paint")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
@@ -307,6 +321,32 @@ public final class EditorCommands {
             int count = EditorWorldOperations.replaceSphere(level(player), center, radius, from, to,
                 ServerEditorSessions.get(player).history());
             player.sendSystemMessage(Component.literal("Brush replaced " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+
+    private static int smooth(ServerPlayer player) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        try {
+            int count = EditorWorldOperations.smooth(level(player), state.selection(), state.history());
+            player.sendSystemMessage(Component.literal("Smoothed " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int terrain(ServerPlayer player, int direction, int radius, BlockState fill) {
+        try {
+            int count = EditorWorldOperations.terrainAdjust(level(player), player.blockPosition(), radius,
+                direction, fill, ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal((direction > 0 ? "Raised " : "Lowered ")
+                + count + " terrain columns."));
             return 1;
         } catch (IllegalArgumentException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
