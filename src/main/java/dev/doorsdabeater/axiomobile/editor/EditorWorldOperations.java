@@ -5,6 +5,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -226,6 +227,65 @@ public final class EditorWorldOperations {
         }
         if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
             "Brush replace " + before.size() + " blocks"));
+        return before.size();
+    }
+
+
+    /** Raises or lowers a circular patch of terrain by one block per affected column. */
+    public static int terrainAdjust(LevelAccessor level, BlockPos center, int radius, int direction,
+                                    BlockState fill, EditorHistory history) {
+        if (radius < 1 || radius > 24) throw new IllegalArgumentException("Terrain radius must be 1-24");
+        if (direction != -1 && direction != 1) throw new IllegalArgumentException("Terrain direction must be -1 or 1");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        int radiusSquared = radius * radius;
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (x*x + z*z > radiusSquared) continue;
+                int worldX = center.getX() + x;
+                int worldZ = center.getZ() + z;
+                int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, worldX, worldZ);
+                BlockPos target = direction > 0
+                    ? new BlockPos(worldX, surfaceY, worldZ)
+                    : new BlockPos(worldX, surfaceY - 1, worldZ);
+                BlockState old = level.getBlockState(target);
+                before.put(target, old);
+                after.put(target, direction > 0 ? fill : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            (direction > 0 ? "Raise" : "Lower") + " terrain"));
+        return before.size();
+    }
+
+    /** Applies a conservative six-neighbour majority smoothing pass inside a selection. */
+    public static int smooth(LevelAccessor level, BlockRegion region, EditorHistory history) {
+        checkSize(region);
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        forEach(region, pos -> {
+            BlockState current = level.getBlockState(pos);
+            Map<BlockState, Integer> counts = new LinkedHashMap<>();
+            BlockPos[] neighbours = {pos.north(), pos.south(), pos.east(), pos.west(), pos.above(), pos.below()};
+            for (BlockPos neighbour : neighbours) {
+                BlockState candidate = level.getBlockState(neighbour);
+                counts.merge(candidate, 1, Integer::sum);
+            }
+            BlockState majority = current;
+            int best = 3;
+            for (Map.Entry<BlockState, Integer> entry : counts.entrySet()) {
+                if (entry.getValue() > best) {
+                    best = entry.getValue();
+                    majority = entry.getKey();
+                }
+            }
+            if (!majority.equals(current)) {
+                before.put(pos, current);
+                after.put(pos, majority);
+            }
+        });
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Smooth " + before.size() + " blocks"));
         return before.size();
     }
 
