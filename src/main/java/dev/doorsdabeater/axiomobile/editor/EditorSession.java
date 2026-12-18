@@ -9,7 +9,8 @@ public final class EditorSession {
     private EditorTool activeTool = EditorTool.SELECT;
     private BlockRegion selection;
     private BlockClipboard clipboard;
-    private final EditorHistory history = new EditorHistory(100);\n    private SchematicData loadedSchematic;
+    private final EditorHistory history = new EditorHistory(100);
+    private SchematicData loadedSchematic;
 
     private EditorSession() {}
 
@@ -21,5 +22,7 @@ public final class EditorSession {
     public void clearSelection() { selection = null; }
     public BlockClipboard clipboard() { return clipboard; }
     public void setClipboard(BlockClipboard clipboard) { this.clipboard = clipboard; }
-    public EditorHistory history() { return history; }\n    public SchematicData loadedSchematic() { return loadedSchematic; }\n    public void setLoadedSchematic(SchematicData schematic) { loadedSchematic = schematic; }
+    public EditorHistory history() { return history; }
+    public SchematicData loadedSchematic() { return loadedSchematic; }
+    public void setLoadedSchematic(SchematicData schematic) { loadedSchematic = schematic; }
 }
