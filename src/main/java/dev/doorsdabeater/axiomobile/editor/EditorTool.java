@@ -10,6 +10,7 @@ public enum EditorTool {
     MOVE("Move"),
     ROTATE("Rotate"),
     RESIZE("Resize"),
+    STACK("Stack"),
     MIRROR("Mirror"),
     DUPLICATE("Duplicate"),
     COPY("Copy"),
