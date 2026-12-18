@@ -19,9 +19,15 @@ import net.minecraft.network.chat.Component;
  * dark layered surfaces, a blue active-tool accent, and a dedicated command bar.
  */
 public final class EditorScreen extends Screen {
-    private static final EditorTool[] TOOLS = java.util.Arrays.stream(EditorTool.values())
-        .filter(tool -> tool != EditorTool.UNDO && tool != EditorTool.REDO)
-        .toArray(EditorTool[]::new);
+    // Only expose tools that currently execute real editor operations. Prototype tools
+    // stay out of the palette until their interaction and server operation are complete.
+    private static final EditorTool[] TOOLS = {
+        EditorTool.SELECT, EditorTool.BOX_SELECT, EditorTool.MOVE, EditorTool.ROTATE,
+        EditorTool.RESIZE, EditorTool.STACK, EditorTool.MIRROR, EditorTool.DUPLICATE,
+        EditorTool.COPY, EditorTool.PASTE, EditorTool.BRUSH, EditorTool.PAINT,
+        EditorTool.SCULPT, EditorTool.SMOOTH, EditorTool.FILL, EditorTool.REPLACE,
+        EditorTool.TERRAIN
+    };
 
     private static final int HEADER_HEIGHT = 38;
     private static final int FOOTER_HEIGHT = 28;
@@ -216,6 +222,7 @@ public final class EditorScreen extends Screen {
         if (index == 1 && tool == EditorTool.FILL) return "ERASE SELECTION";
         if (index == 1 && tool == EditorTool.SELECT) return "CLEAR SELECTION";
         if (index == 1 && tool == EditorTool.BOX_SELECT) return "MARK CORNER B";
+        if (index == 1 && tool == EditorTool.RESIZE) return "SHRINK " + EditorSession.getInstance().transformDistance();
         if (index == 2 && tool == EditorTool.SELECT) return "SELECTION INFO";
         if (index != 0) return ACTION_LABELS[index];
         return switch (tool) {
@@ -377,6 +384,10 @@ public final class EditorScreen extends Screen {
                 if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
                     EditorSession.getInstance().clearSelection();
                     sendServerCommand("axm selection clear", "CLEAR SELECTION");
+                    return true;
+                }
+                if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.RESIZE) {
+                    sendServerCommand("axm shrink " + EditorSession.getInstance().transformDistance(), "SHRINK SELECTION");
                     return true;
                 }
                 if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.BOX_SELECT) {
