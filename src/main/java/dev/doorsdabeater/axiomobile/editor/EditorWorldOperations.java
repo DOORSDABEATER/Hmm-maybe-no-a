@@ -236,6 +236,7 @@ public final class EditorWorldOperations {
                     BlockPos pos = center.offset(x, y, z);
                     BlockState old = level.getBlockState(pos);
                     if (old.equals(paint)) continue;
+                    if (before.size() >= MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Brush exceeds the operation safety limit");
                     before.put(pos, old);
                     after.put(pos, paint);
                 }
@@ -260,6 +261,7 @@ public final class EditorWorldOperations {
                     BlockPos pos = center.offset(x, y, z);
                     BlockState old = level.getBlockState(pos);
                     if (!old.equals(from)) continue;
+                    if (before.size() >= MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Brush exceeds the operation safety limit");
                     before.put(pos, old);
                     after.put(pos, to);
                 }
@@ -329,7 +331,7 @@ public final class EditorWorldOperations {
                         after.put(pos, fill);
                     }
                 }
-                if (before.size() > 150_000) throw new IllegalArgumentException("Flatten exceeds 150,000 block safety limit");
+                if (before.size() > MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Flatten exceeds the operation safety limit");
             }
         }
         if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
@@ -384,7 +386,7 @@ public final class EditorWorldOperations {
                         after.put(pos, fill);
                     }
                 }
-                if (before.size() > 150_000) throw new IllegalArgumentException("Terrain smoothing exceeds 150,000 block safety limit");
+                if (before.size() > MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Terrain smoothing exceeds the operation safety limit");
             }
         }
         if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
