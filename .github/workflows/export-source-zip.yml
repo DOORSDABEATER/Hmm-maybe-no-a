@@ -1,0 +1,30 @@
+name: Export Axiomobile source ZIP
+on:
+  push:
+    branches:
+      - feature/mobile-first-ui-redesign
+    paths:
+      - .github/workflows/export-source-zip.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete project
+        uses: actions/checkout@v4
+        with:
+          ref: feature/mobile-first-ui-redesign
+      - name: Package complete source tree
+        run: |
+          zip -r Axiomobile-complete-project.zip . \
+            -x '.git/*' '.gradle/*' '**/.gradle/*' '**/build/*' '**/.idea/*'
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Axiomobile-complete-project
+          path: Axiomobile-complete-project.zip
+          if-no-files-found: error
+          retention-days: 7
