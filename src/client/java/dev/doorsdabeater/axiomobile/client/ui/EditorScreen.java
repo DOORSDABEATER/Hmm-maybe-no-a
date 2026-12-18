@@ -191,6 +191,7 @@ public final class EditorScreen extends Screen {
             case ROTATE -> "ROTATE 90";
             case MIRROR -> "MIRROR X";
             case DUPLICATE -> "DUPLICATE";
+            case STACK -> "STACK " + EditorSession.getInstance().stackCount() + " COPIES";
             default -> ACTION_LABELS[index];
         };
     }
@@ -208,6 +209,7 @@ public final class EditorScreen extends Screen {
             case ROTATE -> "axm rotate";
             case MIRROR -> "axm mirror x";
             case DUPLICATE -> "axm duplicate 0 0 " + EditorSession.getInstance().transformDistance();
+            case STACK -> "axm stack " + EditorSession.getInstance().stackCount() + " 0 0 " + EditorSession.getInstance().transformDistance();
             default -> null;
         };
         if (command == null) return false;
