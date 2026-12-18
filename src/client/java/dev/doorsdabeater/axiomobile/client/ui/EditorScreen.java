@@ -1,6 +1,7 @@
 package dev.doorsdabeater.axiomobile.client.ui;
 
 import dev.doorsdabeater.axiomobile.client.AxiomobileClient;
+import dev.doorsdabeater.axiomobile.editor.BlockRegion;
 import dev.doorsdabeater.axiomobile.editor.EditorHistory;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
 import dev.doorsdabeater.axiomobile.editor.EditorTool;
