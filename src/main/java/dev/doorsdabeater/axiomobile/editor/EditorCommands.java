@@ -1,9 +1,12 @@
 package dev.doorsdabeater.axiomobile.editor;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.blocks.BlockStateArgument;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,17 +36,28 @@ public final class EditorCommands {
                                     IntegerArgumentType.getInteger(ctx, "y"),
                                     IntegerArgumentType.getInteger(ctx, "z")))))))
                 .then(Commands.literal("set")
-                    .then(Commands.argument("block", BlockStateArgument.block(registryAccess))
+                    .then(Commands.argument("block", StringArgumentType.word())
                         .executes(ctx -> fill(ctx.getSource().getPlayerOrException(),
-                            BlockStateArgument.getBlockState(ctx, "block").getState()))))
+                            resolveBlock(StringArgumentType.getString(ctx, "block"))))))
                 .then(Commands.literal("replace")
-                    .then(Commands.argument("from", BlockStateArgument.block(registryAccess))
-                        .then(Commands.argument("to", BlockStateArgument.block(registryAccess))
+                    .then(Commands.argument("from", StringArgumentType.word())
+                        .then(Commands.argument("to", StringArgumentType.word())
                             .executes(ctx -> replace(ctx.getSource().getPlayerOrException(),
-                                BlockStateArgument.getBlockState(ctx, "from").getState(),
-                                BlockStateArgument.getBlockState(ctx, "to").getState())))))
+                                resolveBlock(StringArgumentType.getString(ctx, "from")),
+                                resolveBlock(StringArgumentType.getString(ctx, "to")))))))
             )
         );
+    }
+
+    private static ServerLevel level(ServerPlayer player) {
+        return (ServerLevel) player.level();
+    }
+
+    private static BlockState resolveBlock(String id) {
+        ResourceLocation key = ResourceLocation.parse(id.contains(":") ? id : "minecraft:" + id);
+        var block = BuiltInRegistries.BLOCK.get(key);
+        if (block == null) throw new IllegalArgumentException("Unknown block: " + id);
+        return block.defaultBlockState();
     }
 
     private static int mark(ServerPlayer player, boolean first) {
@@ -58,7 +72,7 @@ public final class EditorCommands {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
             BlockRegion region = state.selection();
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = level(player);
             state.setClipboard(cut
                 ? EditorWorldOperations.cut(level, region, state.history())
                 : EditorWorldOperations.copy(level, region));
