@@ -1,0 +1,79 @@
+# Axiomobile: mobile-first world editor roadmap
+
+Target: Minecraft Java 26.2, Fabric, Java 25. The project is a personal building tool. Desktop mouse/keyboard and Android touch are first-class input modes.
+
+This document records a feature inventory observed in the user's supplied Axiom 6.2.1 JAR and defines an independent implementation plan. It is not copied Axiom source code.
+
+## Architectural decision
+
+Do not port the desktop UI by merely shrinking it. Keep editor state and world operations platform-neutral, then provide separate input adapters:
+- Desktop adapter: mouse, keyboard, scroll wheel, hover, drag, modifier keys.
+- Touch adapter: tap, long-press, one-finger drag, two-finger pan/zoom, pinch, touch-sized controls, on-screen transform handles.
+- Shared editor model: active tool, selection, brush settings, clipboard, history, preview, operation queue.
+- Client renderer: world overlays, selection outlines, gizmos, brush preview, panel layout.
+- Server authority: permission checks, region limits, operation validation, undo data, and world mutations.
+
+Use Minecraft/Fabric rendering and input APIs that are available on Android Java launchers. Avoid a native UI dependency that requires a Linux x86-64 binary. The supplied Axiom JAR contains a custom ImGui JNI library for Linux x86-64, a universal macOS library, and Windows x86-64; it does not contain a matching Linux ARM64 ImGui JNI library. It does include ARM64 libraries for other dependencies, which does not solve the ImGui renderer/input dependency.
+
+## Feature inventory to work toward
+
+### Editor shell and windows
+- Main menu and tool palette
+- Tool options and target information
+- Current block and inventory views
+- Palette and clipboard/blueprint browser
+- History and world properties
+- Brush studio and keybind settings
+- Placement controls, rotate placement, and blueprint creation
+- Text annotations and image references
+- Docking, resizing, floating windows, persistent layout
+
+### Selection and region operations
+- Box, freehand, lasso, and magic selection
+- Expand, shrink, smooth, distort, and mask selection
+- Selection transforms, duplicate, move, rotate, mirror, stack, extrude, erase, and smear
+- Preview before commit and reliable undo/redo
+
+### Brush and terrain tools
+- Painter, noise painter, gradient painter, biome painter
+- Sculpt draw, elevation, blend, roughen, rock, fluid simulation
+- Path, ruler, annotation, and scriptable brush workflows
+- Radius, falloff, masks, noise, spacing, and block palettes
+
+### Bulk operations and blueprints
+- Fill, replace, quick fill/replace, palette replace
+- Analyze blocks, autoshade, noise fill, biome set
+- Blueprint browser, create, place, rotate, export, import
+- Sponge .schem, legacy .schematic, and Litematica .litematic import/export support with block states and supported block-entity data
+
+## Android interaction rules
+
+- Never require hover to discover a control.
+- Every drag action must have a touch alternative and a cancel gesture.
+- Transform gizmos must have large hit targets and screen-space handles.
+- Provide a two-finger camera gesture that does not accidentally edit blocks.
+- Keep tool options in a collapsible bottom/side sheet on narrow screens.
+- Preserve a compact floating-window workspace on desktop.
+- Use adaptive layouts based on actual screen dimensions, not device model names.
+- Support mouse/keyboard when an Android launcher supplies them.
+
+## Multiplayer rules
+
+- Client previews are provisional; server validates and commits.
+- Per-player selection, clipboard, active tool, and undo/redo.
+- Server checks permissions, loaded chunks, world height, region protection, and per-operation size limits.
+- Batch operations and progress/cancel support for large edits.
+- Do not silently run commands as OP; use a dedicated, permission-checked protocol for editor actions.
+- Keep the single-player integrated server on the same authoritative path.
+
+## Implementation stages
+
+1. Build stability, editor hotkey, adaptive shell, and input abstraction.
+2. Selection visualization and touch/mouse selection with server synchronization.
+3. Core transforms and clipboard with robust history.
+4. Brush engine and masks.
+5. Blueprint/schematic placement and export.
+6. Advanced terrain, biome, path, annotation, and modelling tools.
+7. Multiplayer collaboration, performance work, and Android device testing.
+
+A feature is not complete until it is wired to the editor model, usable from both touch and desktop input, validated on the server, and tested in-game. A successful CI compile alone is not an in-game verification.
