@@ -21,8 +21,8 @@ public final class ServerEditorSessions {
         private BlockClipboard clipboard;
         private final EditorHistory history = new EditorHistory(100);
 
-        public void markFirst(BlockPos pos) { first = pos.immutable(); }
-        public void markSecond(BlockPos pos) { second = pos.immutable(); }
+        public void markFirst(BlockPos pos) { first = pos == null ? null : pos.immutable(); }
+        public void markSecond(BlockPos pos) { second = pos == null ? null : pos.immutable(); }
         public BlockPos first() { return first; }
         public BlockPos second() { return second; }
         public BlockRegion selection() {
