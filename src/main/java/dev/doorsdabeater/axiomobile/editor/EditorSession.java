@@ -1,11 +1,12 @@
 package dev.doorsdabeater.axiomobile.editor;
 
-/** Client-side editor state shared by the UI and future world-editing tools. */
+/** Client-side editor state shared by the UI and world-editing tools. */
 public final class EditorSession {
     private static final EditorSession INSTANCE = new EditorSession();
 
     private EditorTool activeTool = EditorTool.SELECT;
     private BlockRegion selection;
+    private BlockClipboard clipboard;
     private final EditorHistory history = new EditorHistory(100);
 
     private EditorSession() {}
@@ -16,5 +17,7 @@ public final class EditorSession {
     public BlockRegion selection() { return selection; }
     public void setSelection(BlockRegion selection) { this.selection = selection; }
     public void clearSelection() { selection = null; }
+    public BlockClipboard clipboard() { return clipboard; }
+    public void setClipboard(BlockClipboard clipboard) { this.clipboard = clipboard; }
     public EditorHistory history() { return history; }
 }
