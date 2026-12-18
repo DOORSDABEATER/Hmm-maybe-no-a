@@ -222,10 +222,10 @@ public final class EditorScreen extends Screen {
             case SCULPT -> "RAISE TERRAIN";
             case TERRAIN -> "FLATTEN TERRAIN";
             case SMOOTH -> "SMOOTH AREA";
-            case FILL -> "FILL STONE";
+            case FILL -> "FILL " + EditorSession.getInstance().brushBlock().replace("minecraft:", "").toUpperCase();
             case REPLACE -> "REPLACE DIRT";
-            case RESIZE -> "EXPAND";
-            case MOVE -> "MOVE +Z";
+            case RESIZE -> "EXPAND " + EditorSession.getInstance().transformDistance();
+            case MOVE -> "MOVE +Z " + EditorSession.getInstance().transformDistance();
             case ROTATE -> "ROTATE 90";
             case MIRROR -> "MIRROR X";
             case DUPLICATE -> "DUPLICATE";
@@ -244,10 +244,10 @@ public final class EditorScreen extends Screen {
             case SCULPT -> "axm terrain raise " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock();
             case TERRAIN -> "axm terrain flatten " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock();
             case SMOOTH -> "axm smooth";
-            case FILL -> "axm set minecraft:stone";
-            case REPLACE -> "axm replace minecraft:dirt minecraft:stone";
-            case RESIZE -> "axm expand 1";
-            case MOVE -> "axm move 0 0 1";
+            case FILL -> "axm set " + EditorSession.getInstance().brushBlock();
+            case REPLACE -> "axm replace minecraft:dirt " + EditorSession.getInstance().brushBlock();
+            case RESIZE -> "axm expand " + EditorSession.getInstance().transformDistance();
+            case MOVE -> "axm move 0 0 " + EditorSession.getInstance().transformDistance();
             case ROTATE -> "axm rotate";
             case MIRROR -> "axm mirror x";
             case DUPLICATE -> "axm duplicate 0 0 " + EditorSession.getInstance().transformDistance();
