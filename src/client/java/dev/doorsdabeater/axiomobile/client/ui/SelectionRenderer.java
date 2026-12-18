@@ -2,10 +2,10 @@ package dev.doorsdabeater.axiomobile.client.ui;
 
 import dev.doorsdabeater.axiomobile.editor.BlockRegion;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.Vec3;
@@ -23,7 +23,7 @@ public final class SelectionRenderer {
             EditorSession session = EditorSession.getInstance();
             var pose = context.matrices();
             if (pose == null) return;
-            Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+            Vec3 camera = client.gameRenderer.mainCamera().position();
 
             BlockRegion region = session.selection();
             if (region != null) {
