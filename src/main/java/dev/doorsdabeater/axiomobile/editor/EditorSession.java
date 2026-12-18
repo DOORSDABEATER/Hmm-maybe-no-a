@@ -11,6 +11,11 @@ public final class EditorSession {
     private BlockClipboard clipboard;
     private final EditorHistory history = new EditorHistory(100);
     private SchematicData loadedSchematic;
+    private int brushRadius = 3;
+    private int terrainRadius = 3;
+    private int transformDistance = 4;
+    private int blockPaletteIndex;
+    private static final String[] BLOCK_PALETTE = {"minecraft:stone", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:oak_planks", "minecraft:glass", "minecraft:grass_block", "minecraft:dirt", "minecraft:sand", "minecraft:deepslate", "minecraft:bricks", "minecraft:quartz_block", "minecraft:glowstone"};
 
     private EditorSession() {}
 
@@ -25,4 +30,12 @@ public final class EditorSession {
     public EditorHistory history() { return history; }
     public SchematicData loadedSchematic() { return loadedSchematic; }
     public void setLoadedSchematic(SchematicData schematic) { loadedSchematic = schematic; }
+    public int brushRadius() { return brushRadius; }
+    public void setBrushRadius(int radius) { brushRadius = Math.max(1, Math.min(24, radius)); }
+    public int terrainRadius() { return terrainRadius; }
+    public void setTerrainRadius(int radius) { terrainRadius = Math.max(1, Math.min(24, radius)); }
+    public int transformDistance() { return transformDistance; }
+    public void setTransformDistance(int distance) { transformDistance = Math.max(1, Math.min(64, distance)); }
+    public String brushBlock() { return BLOCK_PALETTE[blockPaletteIndex]; }
+    public String cycleBrushBlock() { blockPaletteIndex = (blockPaletteIndex + 1) % BLOCK_PALETTE.length; return brushBlock(); }
 }
