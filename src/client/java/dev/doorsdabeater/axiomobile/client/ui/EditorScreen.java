@@ -4,6 +4,7 @@ import dev.doorsdabeater.axiomobile.editor.EditorHistory;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
 import dev.doorsdabeater.axiomobile.editor.EditorTool;
 import dev.doorsdabeater.axiomobile.io.SchematicData;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -37,6 +38,13 @@ public final class EditorScreen extends Screen {
     private int closeLeft;
     private int commandY;
     private String notice = "Ready";
+    private int actionLeft;
+    private int actionWidth;
+    private int actionHeight;
+    private int actionTop;
+    private static final String[] ACTION_LABELS = {"MARK A", "MARK B", "COPY", "CUT", "PASTE", "ROTATE", "UNDO", "REDO"};
+    private static final String[] ACTION_COMMANDS = {"axm pos1", "axm pos2", "axm copy", "axm cut",
+        "axm paste", "axm rotate", "axm undo", "axm redo"};
 
     public EditorScreen() {
         super(Component.literal("Axiomobile Editor"));
@@ -55,8 +63,13 @@ public final class EditorScreen extends Screen {
         panelTop = (height - panelHeight) / 2;
 
         int available = panelWidth - 24;
-        columns = Math.max(2, Math.min(4, available / 76));
-        tileWidth = Math.max(54, (available - (columns - 1) * TILE_GAP) / columns);
+        columns = 2;
+        int toolAreaWidth = Math.max(120, available / 2 - 8);
+        tileWidth = Math.max(54, (toolAreaWidth - (columns - 1) * TILE_GAP) / columns);
+        actionLeft = panelLeft + 14 + toolAreaWidth + 12;
+        actionWidth = Math.max(48, (panelLeft + panelWidth - actionLeft - 14 - TILE_GAP) / 2);
+        actionHeight = Math.max(30, Math.min(40, tileHeight));
+        actionTop = panelTop + HEADER_HEIGHT + 42;
         tileHeight = UiScale.clamp(UiScale.touchTarget(width, height), 34, 46);
 
         commandY = panelTop + 7;
@@ -99,8 +112,10 @@ public final class EditorScreen extends Screen {
         graphics.fill(closeLeft, commandY, closeLeft + 22, commandY + 22, 0xFF3B465B);
         graphics.centeredText(font, Component.literal("X"), closeLeft + 11, commandY + 7, 0xFFE7EDF7);
 
-        // Tool area.
+        // Split tool palette and contextual action inspector.
         graphics.fill(panelLeft + 8, contentTop - 5, right - 8, contentBottom, 0x66101823);
+        graphics.fill(actionLeft - 8, contentTop - 5, right - 8, contentBottom, 0x331E2A3B);
+        graphics.text(font, "SELECTION / ACTIONS", actionLeft, contentTop + 2, 0xFFB9C9E2);
         EditorSession session = EditorSession.getInstance();
         int selected = session.activeTool().ordinal();
         int visibleRows = Math.max(1, (contentBottom - contentTop) / (tileHeight + TILE_GAP));
@@ -121,6 +136,16 @@ public final class EditorScreen extends Screen {
             }
             graphics.centeredText(font, Component.literal(TOOLS[i].displayName()),
                 x + tileWidth / 2, y + (tileHeight - 8) / 2, 0xFFF2F5FA);
+        }
+
+        // Contextual actions call the server-authoritative editor command layer.
+        for (int i = 0; i < ACTION_LABELS.length; i++) {
+            int x = actionLeft + (i % 2) * (actionWidth + TILE_GAP);
+            int y = actionTop + (i / 2) * (actionHeight + TILE_GAP);
+            graphics.fill(x, y, x + actionWidth, y + actionHeight, 0xFF35445C);
+            graphics.fill(x, y, x + actionWidth, y + 1, 0xFF536C8E);
+            graphics.centeredText(font, Component.literal(ACTION_LABELS[i]),
+                x + actionWidth / 2, y + (actionHeight - 8) / 2, 0xFFF1F5FC);
         }
 
         // Footer/status strip.
@@ -144,6 +169,25 @@ public final class EditorScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         double mouseX = event.x();
         double mouseY = event.y();
+
+        if (mouseY >= actionTop && mouseY < actionTop + 4 * (actionHeight + TILE_GAP)) {
+            int col = (int) ((mouseX - actionLeft) / (actionWidth + TILE_GAP));
+            int row = (int) ((mouseY - actionTop) / (actionHeight + TILE_GAP));
+            int index = row * 2 + col;
+            int x = actionLeft + col * (actionWidth + TILE_GAP);
+            int y = actionTop + row * (actionHeight + TILE_GAP);
+            if (col >= 0 && col < 2 && row >= 0 && row < 4
+                && mouseX >= x && mouseX <= x + actionWidth && mouseY >= y && mouseY <= y + actionHeight) {
+                Minecraft client = Minecraft.getInstance();
+                if (client.getConnection() != null) {
+                    client.getConnection().sendCommand(ACTION_COMMANDS[index]);
+                    notice = ACTION_LABELS[index] + " sent";
+                } else {
+                    notice = "Join a world with Axiomobile server support";
+                }
+                return true;
+            }
+        }
 
         if (mouseY >= commandY && mouseY <= commandY + 22) {
             EditorHistory history = EditorSession.getInstance().history();
