@@ -42,6 +42,7 @@ public final class EditorScreen extends Screen {
     private int settingPlusLeft;
     private int settingBlockLeft;
     private int settingY;
+    private int settingValueY;
     private String notice = "Ready";
     private int actionLeft;
     private int actionWidth;
@@ -74,11 +75,12 @@ public final class EditorScreen extends Screen {
         actionLeft = panelLeft + 14 + toolAreaWidth + 12;
         actionWidth = Math.max(48, (panelLeft + panelWidth - actionLeft - 14 - TILE_GAP) / 2);
         tileHeight = UiScale.clamp(UiScale.touchTarget(width, height), 34, 46);
-        actionTop = panelTop + HEADER_HEIGHT + 56;
-        settingY = panelTop + HEADER_HEIGHT + 29;
-        settingMinusLeft = actionLeft + Math.max(0, actionWidth - 76);
+        settingY = panelTop + HEADER_HEIGHT + 27;
+        settingValueY = settingY + 23;
+        settingMinusLeft = actionLeft + Math.max(0, actionWidth - 50);
         settingPlusLeft = settingMinusLeft + 25;
         settingBlockLeft = actionLeft;
+        actionTop = panelTop + HEADER_HEIGHT + 78;
         int actionBottom = panelTop + panelHeight - FOOTER_HEIGHT - 8;
         actionHeight = Math.max(24, Math.min(tileHeight,
             (actionBottom - actionTop - 3 * TILE_GAP) / 4));
@@ -128,13 +130,37 @@ public final class EditorScreen extends Screen {
         graphics.fill(actionLeft - 8, contentTop - 5, right - 8, contentBottom, 0x331E2A3B);
         graphics.text(font, "TOOL OPTIONS", actionLeft, contentTop + 2, 0xFFB9C9E2);
         EditorSession optionSession = EditorSession.getInstance();
-        graphics.fill(settingBlockLeft, settingY, settingBlockLeft + Math.max(62, actionWidth - 84), settingY + 19, 0xFF29364A);
-        graphics.text(font, optionSession.brushBlock().replace("minecraft:", "").toUpperCase(), settingBlockLeft + 5, settingY + 6, 0xFFE0E9F7);
-        graphics.fill(settingMinusLeft, settingY, settingMinusLeft + 21, settingY + 19, 0xFF35445C);
-        graphics.centeredText(font, Component.literal("-"), settingMinusLeft + 10, settingY + 5, 0xFFFFFFFF);
-        graphics.fill(settingPlusLeft, settingY, settingPlusLeft + 21, settingY + 19, 0xFF35445C);
-        graphics.centeredText(font, Component.literal("+"), settingPlusLeft + 10, settingY + 5, 0xFFFFFFFF);
-        graphics.text(font, "R " + optionSession.brushRadius(), settingPlusLeft + 25, settingY + 6, 0xFFD6E4F8);
+        EditorTool activeTool = optionSession.activeTool();
+        boolean blockSetting = activeTool == EditorTool.BRUSH || activeTool == EditorTool.PAINT
+            || activeTool == EditorTool.SCULPT || activeTool == EditorTool.TERRAIN;
+        if (blockSetting) {
+            graphics.fill(settingBlockLeft, settingY, actionLeft + actionWidth * 2 + TILE_GAP, settingY + 19, 0xFF29364A);
+            graphics.text(font, "BLOCK  " + optionSession.brushBlock().replace("minecraft:", "").toUpperCase(),
+                settingBlockLeft + 5, settingY + 6, 0xFFE0E9F7);
+        } else {
+            graphics.text(font, "ACTIVE TOOL SETTINGS", settingBlockLeft, settingY + 6, 0xFF9EADC2);
+        }
+        String settingName;
+        int settingValue;
+        if (activeTool == EditorTool.STACK) {
+            settingName = "COPIES";
+            settingValue = optionSession.stackCount();
+        } else if (activeTool == EditorTool.MOVE || activeTool == EditorTool.DUPLICATE
+                || activeTool == EditorTool.MIRROR || activeTool == EditorTool.ROTATE) {
+            settingName = "OFFSET";
+            settingValue = optionSession.transformDistance();
+        } else if (activeTool == EditorTool.SCULPT || activeTool == EditorTool.TERRAIN) {
+            settingName = "TERRAIN R";
+            settingValue = optionSession.terrainRadius();
+        } else {
+            settingName = "BRUSH R";
+            settingValue = optionSession.brushRadius();
+        }
+        graphics.fill(settingMinusLeft, settingValueY, settingMinusLeft + 21, settingValueY + 19, 0xFF35445C);
+        graphics.centeredText(font, Component.literal("-"), settingMinusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
+        graphics.fill(settingPlusLeft, settingValueY, settingPlusLeft + 21, settingValueY + 19, 0xFF35445C);
+        graphics.centeredText(font, Component.literal("+"), settingPlusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
+        graphics.text(font, settingName + " " + settingValue, actionLeft, settingValueY + 6, 0xFFD6E4F8);
         EditorSession session = EditorSession.getInstance();
         int selected = session.activeTool().ordinal();
         int visibleRows = Math.max(1, (contentBottom - contentTop) / (tileHeight + TILE_GAP));
@@ -249,11 +275,25 @@ public final class EditorScreen extends Screen {
         double mouseX = event.x();
         double mouseY = event.y();
 
-        if (mouseY >= settingY && mouseY <= settingY + 19) {
-            EditorSession options = EditorSession.getInstance();
-            if (mouseX >= settingMinusLeft && mouseX <= settingMinusLeft + 21) { options.setBrushRadius(options.brushRadius() - 1); options.setTerrainRadius(options.terrainRadius() - 1); notice = "Brush radius: " + options.brushRadius(); return true; }
-            if (mouseX >= settingPlusLeft && mouseX <= settingPlusLeft + 21) { options.setBrushRadius(options.brushRadius() + 1); options.setTerrainRadius(options.terrainRadius() + 1); notice = "Brush radius: " + options.brushRadius(); return true; }
-            if (mouseX >= settingBlockLeft && mouseX < settingMinusLeft) { notice = "Block: " + options.cycleBrushBlock(); return true; }
+        EditorSession options = EditorSession.getInstance();
+        if (mouseY >= settingY && mouseY <= settingY + 19
+            && mouseX >= settingBlockLeft && mouseX <= actionLeft + actionWidth * 2 + TILE_GAP
+            && (options.activeTool() == EditorTool.BRUSH || options.activeTool() == EditorTool.PAINT
+                || options.activeTool() == EditorTool.SCULPT || options.activeTool() == EditorTool.TERRAIN)) {
+            notice = "Block: " + options.cycleBrushBlock();
+            return true;
+        }
+        if (mouseY >= settingValueY && mouseY <= settingValueY + 19
+            && mouseX >= settingMinusLeft && mouseX <= settingPlusLeft + 21) {
+            int delta = mouseX < settingPlusLeft ? -1 : 1;
+            switch (options.activeTool()) {
+                case STACK -> options.setStackCount(options.stackCount() + delta);
+                case MOVE, DUPLICATE, MIRROR, ROTATE -> options.setTransformDistance(options.transformDistance() + delta);
+                case SCULPT, TERRAIN -> options.setTerrainRadius(options.terrainRadius() + delta);
+                default -> options.setBrushRadius(options.brushRadius() + delta);
+            }
+            notice = "Setting updated";
+            return true;
         }
 
         if (mouseY >= actionTop && mouseY < actionTop + 4 * (actionHeight + TILE_GAP)) {
