@@ -27,6 +27,7 @@ public final class EditorWorldOperations {
     }
 
     public static BlockClipboard copy(LevelAccessor level, BlockRegion region) {
+        checkSize(region);
         return BlockClipboard.capture(level, region);
     }
 
@@ -132,6 +133,7 @@ public final class EditorWorldOperations {
 
     /** Captures a selection and clears it as one reversible operation. */
     public static BlockClipboard cut(LevelAccessor level, BlockRegion region, EditorHistory history) {
+        checkSize(region);
         BlockClipboard clipboard = copy(level, region);
         Map<BlockPos, BlockState> before = new LinkedHashMap<>();
         Map<BlockPos, BlockState> after = new LinkedHashMap<>();
