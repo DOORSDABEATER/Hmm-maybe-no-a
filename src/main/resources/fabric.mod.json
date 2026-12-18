@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "axiomobile",
+  "version": "${version}",
+  "name": "Axiomobile",
+  "description": "A cross-platform, touch-first world editing toolkit for Minecraft Java.",
+  "authors": ["DOORSDABEATER and contributors"],
+  "contact": {
+    "sources": "https://github.com/DOORSDABEATER/Hmm-maybe-no-a"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.doorsdabeater.axiomobile.Axiomobile"],
+    "client": ["dev.doorsdabeater.axiomobile.client.AxiomobileClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
