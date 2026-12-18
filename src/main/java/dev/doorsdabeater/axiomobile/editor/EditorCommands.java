@@ -18,7 +18,7 @@ public final class EditorCommands {
 
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            dispatcher.register(Commands.literal("axm")
+            dispatcher.register(Commands.literal("axm").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("pos1").executes(ctx -> mark(ctx.getSource().getPlayerOrException(), true)))
                 .then(Commands.literal("pos2").executes(ctx -> mark(ctx.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("copy").executes(ctx -> copy(ctx.getSource().getPlayerOrException(), false)))
