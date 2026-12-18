@@ -2,7 +2,7 @@ package dev.doorsdabeater.axiomobile.client.ui;
 
 import dev.doorsdabeater.axiomobile.editor.BlockRegion;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -15,13 +15,13 @@ public final class SelectionRenderer {
     private SelectionRenderer() {}
 
     public static void register() {
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             Minecraft client = Minecraft.getInstance();
             if (client.level == null || client.player == null) return;
-            if (!(context.commandQueue() instanceof OrderedSubmitNodeCollector queue)) return;
+            if (!(context.submitNodeCollector() instanceof OrderedSubmitNodeCollector queue)) return;
 
             EditorSession session = EditorSession.getInstance();
-            var pose = context.matrices();
+            var pose = context.poseStack();
             if (pose == null) return;
             Vec3 camera = client.gameRenderer.mainCamera().position();
 
