@@ -55,9 +55,9 @@ public final class EditorCommands {
 
     private static BlockState resolveBlock(String id) {
         Identifier key = Identifier.parse(id.contains(":") ? id : "minecraft:" + id);
-        var block = BuiltInRegistries.BLOCK.get(key);
-        if (block == null) throw new IllegalArgumentException("Unknown block: " + id);
-        return block.defaultBlockState();
+        var holder = BuiltInRegistries.BLOCK.get(key)
+            .orElseThrow(() -> new IllegalArgumentException("Unknown block: " + id));
+        return holder.value().defaultBlockState();
     }
 
     private static int mark(ServerPlayer player, boolean first) {
