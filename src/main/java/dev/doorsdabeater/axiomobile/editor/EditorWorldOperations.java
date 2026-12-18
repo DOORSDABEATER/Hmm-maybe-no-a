@@ -335,6 +335,61 @@ public final class EditorWorldOperations {
         return before.size();
     }
 
+
+    /** Smooths terrain height using a captured eight-neighbour average; all edits are one undo step. */
+    public static int terrainSmooth(LevelAccessor level, BlockPos center, int radius, BlockState fill,
+                                    EditorHistory history) {
+        if (radius < 1 || radius > 24) throw new IllegalArgumentException("Terrain radius must be 1-24");
+        Map<Long, Integer> heights = new LinkedHashMap<>();
+        for (int x = -radius - 1; x <= radius + 1; x++) {
+            for (int z = -radius - 1; z <= radius + 1; z++) {
+                int wx = center.getX() + x;
+                int wz = center.getZ() + z;
+                heights.put((((long) wx) << 32) ^ (wz & 0xffffffffL),
+                    level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, wz) - 1);
+            }
+        }
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        int radiusSquared = radius * radius;
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (x * x + z * z > radiusSquared) continue;
+                int wx = center.getX() + x;
+                int wz = center.getZ() + z;
+                int sum = 0;
+                for (int ox = -1; ox <= 1; ox++) {
+                    for (int oz = -1; oz <= 1; oz++) {
+                        long key = (((long) (wx + ox)) << 32) ^ ((wz + oz) & 0xffffffffL);
+                        sum += heights.get(key);
+                    }
+                }
+                int targetY = Math.round(sum / 9.0f);
+                int currentY = heights.get((((long) wx) << 32) ^ (wz & 0xffffffffL));
+                if (Math.abs(targetY - currentY) > 32) throw new IllegalArgumentException("Terrain smoothing exceeds 32 blocks per column");
+                int low = Math.min(targetY, currentY);
+                int high = Math.max(targetY, currentY);
+                if (currentY > targetY) {
+                    for (int y = targetY + 1; y <= currentY; y++) {
+                        BlockPos pos = new BlockPos(wx, y, wz);
+                        before.put(pos, level.getBlockState(pos));
+                        after.put(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    }
+                } else if (currentY < targetY) {
+                    for (int y = currentY + 1; y <= targetY; y++) {
+                        BlockPos pos = new BlockPos(wx, y, wz);
+                        before.put(pos, level.getBlockState(pos));
+                        after.put(pos, fill);
+                    }
+                }
+                if (before.size() > 150_000) throw new IllegalArgumentException("Terrain smoothing exceeds 150,000 block safety limit");
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Smooth terrain (" + before.size() + " blocks)"));
+        return before.size();
+    }
+
     /** Applies a conservative six-neighbour majority smoothing pass inside a selection. */
     public static int smooth(LevelAccessor level, BlockRegion region, EditorHistory history) {
         checkSize(region);
