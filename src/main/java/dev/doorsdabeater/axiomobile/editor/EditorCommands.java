@@ -127,9 +127,8 @@ public final class EditorCommands {
         try {
             BlockRegion region = state.selection();
             EditorWorldOperations.move(level(player), region, x, y, z, state.history());
-            state.markFirst(region.minX() + x == region.minX() && y == 0 && z == 0
-                ? new BlockPos(region.minX(), region.minY(), region.minZ())
-                : new BlockPos(region.minX() + x, region.minY() + y, region.minZ() + z));
+            state.markFirst(new BlockPos(region.minX() + x, region.minY() + y, region.minZ() + z));
+            state.markSecond(new BlockPos(region.maxX() + x, region.maxY() + y, region.maxZ() + z));
             player.sendSystemMessage(Component.literal("Moved selection by " + x + ", " + y + ", " + z + "."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
