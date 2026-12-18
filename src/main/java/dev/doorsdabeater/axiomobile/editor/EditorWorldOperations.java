@@ -296,6 +296,45 @@ public final class EditorWorldOperations {
         return before.size();
     }
 
+
+    /** Flattens a circular terrain area to the surface height at its centre. */
+    public static int terrainFlatten(LevelAccessor level, BlockPos center, int radius, BlockState fill,
+                                     EditorHistory history) {
+        if (radius < 1 || radius > 24) throw new IllegalArgumentException("Terrain radius must be 1-24");
+        int targetY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ()) - 1;
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        int radiusSquared = radius * radius;
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (x * x + z * z > radiusSquared) continue;
+                int worldX = center.getX() + x;
+                int worldZ = center.getZ() + z;
+                int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, worldX, worldZ) - 1;
+                int low = Math.min(surfaceY, targetY);
+                int high = Math.max(surfaceY, targetY);
+                if (high - low > 64) throw new IllegalArgumentException("Flatten height difference exceeds 64 blocks");
+                if (surfaceY > targetY) {
+                    for (int y = targetY + 1; y <= surfaceY; y++) {
+                        BlockPos pos = new BlockPos(worldX, y, worldZ);
+                        before.put(pos, level.getBlockState(pos));
+                        after.put(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    }
+                } else if (surfaceY < targetY) {
+                    for (int y = surfaceY + 1; y <= targetY; y++) {
+                        BlockPos pos = new BlockPos(worldX, y, worldZ);
+                        before.put(pos, level.getBlockState(pos));
+                        after.put(pos, fill);
+                    }
+                }
+                if (before.size() > 150_000) throw new IllegalArgumentException("Flatten exceeds 150,000 block safety limit");
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Flatten terrain (" + before.size() + " blocks)"));
+        return before.size();
+    }
+
     /** Applies a conservative six-neighbour majority smoothing pass inside a selection. */
     public static int smooth(LevelAccessor level, BlockRegion region, EditorHistory history) {
         checkSize(region);
