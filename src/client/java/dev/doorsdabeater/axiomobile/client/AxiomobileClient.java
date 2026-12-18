@@ -22,7 +22,14 @@ public final class AxiomobileClient implements ClientModInitializer {
     }
 
     private static int openEditor() {
-        Minecraft.getInstance().gui.setScreen(new EditorScreen());
+        Minecraft client = Minecraft.getInstance();
+
+        // Client commands are dispatched while the chat screen is still unwinding.
+        // Queue the screen change so chat cannot immediately replace/close the editor.
+        client.tell(() -> {
+            client.gui.setScreen(new EditorScreen());
+            Axiomobile.LOGGER.info("Axiomobile editor screen opened.");
+        });
         return 1;
     }
 }
