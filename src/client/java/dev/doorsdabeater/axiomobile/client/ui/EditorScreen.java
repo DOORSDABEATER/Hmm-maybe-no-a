@@ -230,6 +230,9 @@ public final class EditorScreen extends Screen {
             case MIRROR -> "MIRROR X";
             case DUPLICATE -> "DUPLICATE";
             case STACK -> "STACK " + EditorSession.getInstance().stackCount() + " COPIES";
+            case COPY -> "COPY SELECTION";
+            case PASTE -> "PASTE AT PLAYER";
+            case SELECT, BOX_SELECT -> "MARK CORNER A";
             default -> ACTION_LABELS[index];
         };
     }
@@ -249,11 +252,29 @@ public final class EditorScreen extends Screen {
             case MIRROR -> "axm mirror x";
             case DUPLICATE -> "axm duplicate 0 0 " + EditorSession.getInstance().transformDistance();
             case STACK -> "axm stack " + EditorSession.getInstance().stackCount() + " 0 0 " + EditorSession.getInstance().transformDistance();
+            case COPY -> "axm copy";
+            case PASTE -> "axm paste";
+            case SELECT, BOX_SELECT -> selectionMarkCommand(true);
             default -> null;
         };
-        if (command == null) return false;
+        if (command == null) {
+            notice = tool.displayName() + " is not implemented yet";
+            return true;
+        }
         sendServerCommand(command, actionLabel(0));
         return true;
+    }
+
+    private String selectionMarkCommand(boolean first) {
+        Minecraft client = Minecraft.getInstance();
+        if (!(client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)
+            || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            notice = "Aim at a block before marking a selection corner";
+            return null;
+        }
+        net.minecraft.core.BlockPos pos = hit.getBlockPos();
+        EditorSession.getInstance().markCorner(first, pos);
+        return "axm " + (first ? "pos1 " : "pos2 ") + pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
     private String brushCommand(String block) {
