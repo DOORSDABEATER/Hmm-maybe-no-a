@@ -8,6 +8,8 @@ public final class EditorSession {
 
     private EditorTool activeTool = EditorTool.SELECT;
     private BlockRegion selection;
+    private net.minecraft.core.BlockPos cornerA;
+    private net.minecraft.core.BlockPos cornerB;
     private BlockClipboard clipboard;
     private final EditorHistory history = new EditorHistory(100);
     private SchematicData loadedSchematic;
@@ -25,7 +27,16 @@ public final class EditorSession {
     public void setActiveTool(EditorTool tool) { activeTool = tool; }
     public BlockRegion selection() { return selection; }
     public void setSelection(BlockRegion selection) { this.selection = selection; }
-    public void clearSelection() { selection = null; }
+    public void markCorner(boolean first, net.minecraft.core.BlockPos position) {
+        if (first) cornerA = position == null ? null : position.immutable();
+        else cornerB = position == null ? null : position.immutable();
+        selection = cornerA != null && cornerB != null
+            ? BlockRegion.between(cornerA.getX(), cornerA.getY(), cornerA.getZ(),
+                cornerB.getX(), cornerB.getY(), cornerB.getZ()) : null;
+    }
+    public net.minecraft.core.BlockPos cornerA() { return cornerA; }
+    public net.minecraft.core.BlockPos cornerB() { return cornerB; }
+    public void clearSelection() { selection = null; cornerA = null; cornerB = null; }
     public BlockClipboard clipboard() { return clipboard; }
     public void setClipboard(BlockClipboard clipboard) { this.clipboard = clipboard; }
     public EditorHistory history() { return history; }
