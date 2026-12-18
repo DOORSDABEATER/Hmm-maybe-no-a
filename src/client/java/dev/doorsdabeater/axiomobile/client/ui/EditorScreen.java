@@ -207,6 +207,9 @@ public final class EditorScreen extends Screen {
         EditorTool tool = EditorSession.getInstance().activeTool();
         if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";
         if (index == 2 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "SMOOTH TERRAIN";
+        if (index == 1 && tool == EditorTool.FILL) return "ERASE SELECTION";
+        if (index == 1 && tool == EditorTool.SELECT) return "CLEAR SELECTION";
+        if (index == 2 && tool == EditorTool.SELECT) return "SELECTION INFO";
         if (index != 0) return ACTION_LABELS[index];
         return switch (tool) {
             case BRUSH, PAINT -> "APPLY BRUSH";
@@ -317,6 +320,18 @@ public final class EditorScreen extends Screen {
                 if (index == 2 && (EditorSession.getInstance().activeTool() == EditorTool.TERRAIN
                     || EditorSession.getInstance().activeTool() == EditorTool.SCULPT)) {
                     sendServerCommand("axm terrain smooth " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock(), "SMOOTH TERRAIN");
+                    return true;
+                }
+                if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.FILL) {
+                    sendServerCommand("axm set minecraft:air", "ERASE SELECTION");
+                    return true;
+                }
+                if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
+                    sendServerCommand("axm selection clear", "CLEAR SELECTION");
+                    return true;
+                }
+                if (index == 2 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
+                    sendServerCommand("axm selection info", "SELECTION INFO");
                     return true;
                 }
                 if (index == 0 || index == 1) {
