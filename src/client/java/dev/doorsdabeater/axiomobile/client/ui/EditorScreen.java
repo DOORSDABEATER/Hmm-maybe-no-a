@@ -2,9 +2,9 @@ package dev.doorsdabeater.axiomobile.client.ui;
 
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
 import dev.doorsdabeater.axiomobile.editor.EditorTool;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Responsive editor shell; all geometry is recalculated from Minecraft's logical GUI size. */
@@ -39,21 +39,26 @@ public final class EditorScreen extends Screen {
     }
 
     @Override
-    public void resize(Minecraft minecraft, int width, int height) {
-        super.resize(minecraft, width, height);
+    public void resize(int width, int height) {
+        super.resize(width, height);
         recalculateLayout();
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // Keep the world visible behind the compact editor panel.
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         recalculateLayout();
 
         int bottom = panelTop + panelHeight;
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, bottom, 0xF0181D29);
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 30, 0xFF252E40);
-        graphics.drawString(font, "AXIOMOBILE", panelLeft + 12, panelTop + 10, 0xFFFFFFFF);
-        graphics.drawString(font, "26.2  |  EDITOR PREVIEW", panelLeft + 112, panelTop + 10, 0xFFB9C7DD);
+        graphics.text(font, "AXIOMOBILE", panelLeft + 12, panelTop + 10, 0xFFFFFFFF);
+        graphics.text(font, "26.2  |  EDITOR", panelLeft + 112, panelTop + 10, 0xFFB9C7DD);
 
         int contentTop = panelTop + 40;
         int contentBottom = bottom - 28;
@@ -69,20 +74,21 @@ public final class EditorScreen extends Screen {
             int y = contentTop + (local / columns) * (tileSize + 6);
             graphics.fill(x, y, x + tileSize, y + tileSize,
                 i == selected ? 0xFF426B9C : 0xFF303B50);
-            graphics.drawCenteredString(font, Component.literal(TOOLS[i].displayName()),
+            graphics.centeredText(font, Component.literal(TOOLS[i].displayName()),
                 x + tileSize / 2, y + (tileSize - 8) / 2, 0xFFFFFFFF);
         }
 
-        graphics.drawString(font, "Tool: " + session.activeTool().displayName(),
+        graphics.text(font, "Tool: " + session.activeTool().displayName(),
             panelLeft + 12, bottom - 18, 0xFFD6E1F2);
-        graphics.drawString(font, "Tap a tool  |  Scroll to see more  |  ESC to close",
+        graphics.text(font, "Tap a tool  |  Scroll for more  |  ESC to close",
             panelLeft + 112, bottom - 18, 0xFF9EADC2);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        double mouseX = event.x();
+        double mouseY = event.y();
 
         int contentTop = panelTop + 40;
         int contentBottom = panelTop + panelHeight - 28;
@@ -95,15 +101,11 @@ public final class EditorScreen extends Screen {
             int x = panelLeft + 12 + (local % columns) * (tileSize + 8);
             int y = contentTop + (local / columns) * (tileSize + 6);
             if (mouseX >= x && mouseX <= x + tileSize && mouseY >= y && mouseY <= y + tileSize) {
-                EditorSession session = EditorSession.getInstance();
-                EditorTool tool = TOOLS[i];
-                if (tool == EditorTool.UNDO) session.history().undo();
-                if (tool == EditorTool.REDO) session.history().redo();
-                session.setActiveTool(tool);
+                EditorSession.getInstance().setActiveTool(TOOLS[i]);
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
