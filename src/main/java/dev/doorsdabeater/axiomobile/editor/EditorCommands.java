@@ -87,7 +87,7 @@ public final class EditorCommands {
     private static int paste(ServerPlayer player) {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
-            EditorWorldOperations.paste(player.serverLevel(), state.clipboard(), player.blockPosition(), state.history());
+            EditorWorldOperations.paste(level(player), state.clipboard(), player.blockPosition(), state.history());
             player.sendSystemMessage(Component.literal("Pasted clipboard at your position."));
             return 1;
         } catch (IllegalArgumentException ex) {
@@ -100,7 +100,7 @@ public final class EditorCommands {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
             BlockRegion region = state.selection();
-            EditorWorldOperations.fill(player.serverLevel(), region, block, state.history());
+            EditorWorldOperations.fill(level(player), region, block, state.history());
             player.sendSystemMessage(Component.literal("Filled " + region.volume() + " blocks."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -113,7 +113,7 @@ public final class EditorCommands {
                                net.minecraft.world.level.block.state.BlockState to) {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
-            int count = EditorWorldOperations.replace(player.serverLevel(), state.selection(), from, to, state.history());
+            int count = EditorWorldOperations.replace(level(player), state.selection(), from, to, state.history());
             player.sendSystemMessage(Component.literal("Replaced " + count + " blocks."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -126,7 +126,7 @@ public final class EditorCommands {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
             BlockRegion region = state.selection();
-            EditorWorldOperations.move(player.serverLevel(), region, x, y, z, state.history());
+            EditorWorldOperations.move(level(player), region, x, y, z, state.history());
             state.markFirst(region.minX() + x == region.minX() && y == 0 && z == 0
                 ? new BlockPos(region.minX(), region.minY(), region.minZ())
                 : new BlockPos(region.minX() + x, region.minY() + y, region.minZ() + z));
@@ -141,7 +141,7 @@ public final class EditorCommands {
     private static int rotate(ServerPlayer player) {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
-            BlockRegion rotated = EditorWorldOperations.rotateClockwise(player.serverLevel(), state.selection(), state.history());
+            BlockRegion rotated = EditorWorldOperations.rotateClockwise(level(player), state.selection(), state.history());
             state.markFirst(new BlockPos(rotated.minX(), rotated.minY(), rotated.minZ()));
             state.markSecond(new BlockPos(rotated.maxX(), rotated.maxY(), rotated.maxZ()));
             player.sendSystemMessage(Component.literal("Rotated selection 90 degrees clockwise."));
