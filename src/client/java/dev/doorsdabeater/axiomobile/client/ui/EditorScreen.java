@@ -206,6 +206,7 @@ public final class EditorScreen extends Screen {
     private String actionLabel(int index) {
         EditorTool tool = EditorSession.getInstance().activeTool();
         if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";
+        if (index == 2 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "SMOOTH TERRAIN";
         if (index != 0) return ACTION_LABELS[index];
         return switch (tool) {
             case BRUSH, PAINT -> "APPLY BRUSH";
@@ -311,6 +312,11 @@ public final class EditorScreen extends Screen {
                 if (index == 1 && (EditorSession.getInstance().activeTool() == EditorTool.TERRAIN
                     || EditorSession.getInstance().activeTool() == EditorTool.SCULPT)) {
                     sendServerCommand("axm terrain lower " + EditorSession.getInstance().terrainRadius(), "LOWER TERRAIN");
+                    return true;
+                }
+                if (index == 2 && (EditorSession.getInstance().activeTool() == EditorTool.TERRAIN
+                    || EditorSession.getInstance().activeTool() == EditorTool.SCULPT)) {
+                    sendServerCommand("axm terrain smooth " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock(), "SMOOTH TERRAIN");
                     return true;
                 }
                 if (index == 0 || index == 1) {
