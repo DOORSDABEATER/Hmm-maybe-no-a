@@ -92,6 +92,12 @@ public final class EditorCommands {
                             .then(Commands.argument("block", StringArgumentType.word())
                                 .executes(ctx -> terrainFlatten(ctx.getSource().getPlayerOrException(),
                                     IntegerArgumentType.getInteger(ctx, "radius"),
+                                    resolveBlock(StringArgumentType.getString(ctx, "block")))))))
+                    .then(Commands.literal("smooth")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
+                            .then(Commands.argument("block", StringArgumentType.word())
+                                .executes(ctx -> terrainSmooth(ctx.getSource().getPlayerOrException(),
+                                    IntegerArgumentType.getInteger(ctx, "radius"),
                                     resolveBlock(StringArgumentType.getString(ctx, "block"))))))))
                 .then(Commands.literal("brush")
                     .then(Commands.literal("paint")
@@ -437,6 +443,19 @@ public final class EditorCommands {
             int count = EditorWorldOperations.terrainFlatten(level(player), player.blockPosition(), radius,
                 fill, ServerEditorSessions.get(player).history());
             player.sendSystemMessage(Component.literal("Flattened terrain: changed " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+
+    private static int terrainSmooth(ServerPlayer player, int radius, BlockState fill) {
+        try {
+            int count = EditorWorldOperations.terrainSmooth(level(player), player.blockPosition(), radius,
+                fill, ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Smoothed terrain: changed " + count + " blocks."));
             return 1;
         } catch (IllegalArgumentException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
