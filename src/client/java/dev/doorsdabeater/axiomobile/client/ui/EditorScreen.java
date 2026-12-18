@@ -141,9 +141,14 @@ public final class EditorScreen extends Screen {
         boolean blockSetting = activeTool == EditorTool.BRUSH || activeTool == EditorTool.PAINT
             || activeTool == EditorTool.SCULPT || activeTool == EditorTool.TERRAIN;
         if (blockSetting) {
-            graphics.fill(settingBlockLeft, settingY, actionLeft + actionWidth * 2 + TILE_GAP, settingY + 19, 0xFF29364A);
+            int settingRight = actionLeft + actionWidth * 2 + TILE_GAP;
+            int settingMid = actionLeft + actionWidth + TILE_GAP / 2;
+            graphics.fill(settingBlockLeft, settingY, settingRight, settingY + 19, 0xFF29364A);
+            graphics.fill(settingMid, settingY, settingMid + 1, settingY + 19, 0xFF536C8E);
             graphics.text(font, "BLOCK  " + optionSession.brushBlock().replace("minecraft:", "").toUpperCase(),
                 settingBlockLeft + 5, settingY + 6, 0xFFE0E9F7);
+            graphics.text(font, "SHAPE  " + (optionSession.cubeBrush() ? "CUBE" : "SPHERE"),
+                settingMid + 5, settingY + 6, 0xFFE0E9F7);
         } else {
             graphics.text(font, "ACTIVE TOOL SETTINGS", settingBlockLeft, settingY + 6, 0xFF9EADC2);
         }
@@ -224,6 +229,7 @@ public final class EditorScreen extends Screen {
         if (index == 1 && tool == EditorTool.BOX_SELECT) return "MARK CORNER B";
         if (index == 1 && tool == EditorTool.RESIZE) return "SHRINK " + EditorSession.getInstance().transformDistance();
         if (index == 2 && tool == EditorTool.SELECT) return "SELECTION INFO";
+        if (index == 3 && tool == EditorTool.SELECT) return "MEASURE";
         if (index != 0) return ACTION_LABELS[index];
         return switch (tool) {
             case BRUSH, PAINT -> "APPLY BRUSH";
@@ -292,7 +298,13 @@ public final class EditorScreen extends Screen {
             && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
             target = blockHit.getBlockPos();
         }
-        return "axm brush paint " + EditorSession.getInstance().brushRadius() + " " + block + " " + target.getX() + " " + target.getY() + " " + target.getZ();
+        EditorSession session = EditorSession.getInstance();
+        if (session.cubeBrush()) {
+            return "axm brushcube " + Math.min(15, session.brushRadius()) + " " + block + " "
+                + target.getX() + " " + target.getY() + " " + target.getZ();
+        }
+        return "axm brush paint " + session.brushRadius() + " " + block + " "
+            + target.getX() + " " + target.getY() + " " + target.getZ();
     }
 
     private void sendServerCommand(String command, String label) {
@@ -326,10 +338,19 @@ public final class EditorScreen extends Screen {
             if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
-                String corner = event.button() == 0 ? "pos1" : "pos2";
-                EditorSession.getInstance().markCorner(event.button() == 0, target);
+                EditorSession session = EditorSession.getInstance();
+                boolean first;
+                if (session.activeTool() == EditorTool.BOX_SELECT) {
+                    // Two ordinary taps define a box on touchscreens; no right-click is required.
+                    first = session.cornerA() == null || session.cornerB() != null;
+                    if (first && session.cornerB() != null) session.clearSelection();
+                } else {
+                    first = event.button() == 0;
+                }
+                String corner = first ? "pos1" : "pos2";
+                session.markCorner(first, target);
                 sendServerCommand("axm " + corner + " " + target.getX() + " " + target.getY() + " " + target.getZ(),
-                    event.button() == 0 ? "MARK A" : "MARK B");
+                    first ? (session.activeTool() == EditorTool.BOX_SELECT ? "CORNER A · TAP SECOND POINT" : "MARK A") : "MARK B");
                 return true;
             }
             notice = "Aim at a block, then tap outside the panel";
@@ -342,7 +363,14 @@ public final class EditorScreen extends Screen {
             && mouseX >= settingBlockLeft && mouseX <= actionLeft + actionWidth * 2 + TILE_GAP
             && (options.activeTool() == EditorTool.BRUSH || options.activeTool() == EditorTool.PAINT
                 || options.activeTool() == EditorTool.SCULPT || options.activeTool() == EditorTool.TERRAIN)) {
-            notice = "Block: " + options.cycleBrushBlock();
+            int settingMid = actionLeft + actionWidth + TILE_GAP / 2;
+            if (mouseX >= settingMid) {
+                boolean cube = options.cycleBrushShape();
+                if (cube && options.brushRadius() > 15) options.setBrushRadius(15);
+                notice = "Brush shape: " + (cube ? "CUBE" : "SPHERE");
+            } else {
+                notice = "Block: " + options.cycleBrushBlock();
+            }
             return true;
         }
         if (mouseY >= settingValueY && mouseY <= settingValueY + 19
@@ -397,6 +425,10 @@ public final class EditorScreen extends Screen {
                 }
                 if (index == 2 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
                     sendServerCommand("axm selection info", "SELECTION INFO");
+                    return true;
+                }
+                if (index == 3 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
+                    sendServerCommand("axm measure", "MEASURE SELECTION");
                     return true;
                 }
                 if (index >= 2 && index < ACTION_COMMANDS.length) {
