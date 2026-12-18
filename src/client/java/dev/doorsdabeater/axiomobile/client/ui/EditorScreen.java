@@ -198,7 +198,12 @@ public final class EditorScreen extends Screen {
         graphics.text(font, "TOOL  /  " + session.activeTool().displayName().toUpperCase(),
             panelLeft + 13, bottom - 18, 0xFFD6E4F8);
         SchematicData loaded = session.loadedSchematic();
-        String status = loaded == null ? notice : "SCHEM " + loaded.width() + "x" + loaded.height() + "x" + loaded.length();
+        BlockRegion currentSelection = session.selection();
+        String status = currentSelection != null
+            ? "SEL " + (currentSelection.maxX() - currentSelection.minX() + 1) + "x"
+                + (currentSelection.maxY() - currentSelection.minY() + 1) + "x"
+                + (currentSelection.maxZ() - currentSelection.minZ() + 1)
+            : loaded == null ? notice : "SCHEM " + loaded.width() + "x" + loaded.height() + "x" + loaded.length();
         graphics.text(font, status, panelLeft + 160, bottom - 18, 0xFF9EADC2);
         graphics.text(font, "SCROLL  •  ESC CLOSE", right - 126, bottom - 18, 0xFF9EADC2);
     }
@@ -292,6 +297,7 @@ public final class EditorScreen extends Screen {
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
                 String corner = event.button() == 0 ? "pos1" : "pos2";
+                EditorSession.getInstance().markCorner(event.button() == 0, target);
                 sendServerCommand("axm " + corner + " " + target.getX() + " " + target.getY() + " " + target.getZ(),
                     event.button() == 0 ? "MARK A" : "MARK B");
                 return true;
@@ -346,6 +352,7 @@ public final class EditorScreen extends Screen {
                     return true;
                 }
                 if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.SELECT) {
+                    EditorSession.getInstance().clearSelection();
                     sendServerCommand("axm selection clear", "CLEAR SELECTION");
                     return true;
                 }
@@ -360,6 +367,7 @@ public final class EditorScreen extends Screen {
                         && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                         target = blockHit.getBlockPos();
                     }
+                    EditorSession.getInstance().markCorner(index == 0, target);
                     sendServerCommand("axm " + (index == 0 ? "pos1 " : "pos2 ")
                         + target.getX() + " " + target.getY() + " " + target.getZ(), ACTION_LABELS[index]);
                 } else {
