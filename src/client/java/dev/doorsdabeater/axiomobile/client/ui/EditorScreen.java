@@ -173,6 +173,9 @@ public final class EditorScreen extends Screen {
         graphics.fill(settingPlusLeft, settingValueY, settingPlusLeft + 21, settingValueY + 19, 0xFF35445C);
         graphics.centeredText(font, Component.literal("+"), settingPlusLeft + 10, settingValueY + 5, 0xFFFFFFFF);
         graphics.text(font, settingName + " " + settingValue, actionLeft, settingValueY + 6, 0xFFD6E4F8);
+        String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
+        String cornerB = optionSession.cornerB() == null ? "—" : optionSession.cornerB().toShortString();
+        graphics.text(font, "A " + cornerA + "   B " + cornerB, actionLeft, settingValueY + 24, 0xFF9EADC2);
         EditorSession session = EditorSession.getInstance();
         int selected = session.activeTool().ordinal();
         int visibleRows = Math.max(1, (contentBottom - contentTop) / (tileHeight + TILE_GAP));
