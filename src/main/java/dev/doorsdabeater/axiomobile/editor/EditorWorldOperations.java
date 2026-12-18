@@ -163,6 +163,44 @@ public final class EditorWorldOperations {
             "Duplicate " + region.volume() + " blocks"));
     }
 
+    /** Creates repeated copies as one atomic, undoable operation. */
+    public static void stack(LevelAccessor level, BlockRegion region, int count, int dx, int dy, int dz,
+                             EditorHistory history) {
+        checkSize(region);
+        if (count < 1 || count > 32) throw new IllegalArgumentException("Stack count must be 1-32");
+        long total = region.volume() * (long) count;
+        if (total > 250_000L) throw new IllegalArgumentException("Stack exceeds the 250,000 block safety limit");
+        if (dx == 0 && dy == 0 && dz == 0) throw new IllegalArgumentException("Stack offset cannot be zero");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> captured = new LinkedHashMap<>();
+        forEach(region, pos -> captured.put(pos, level.getBlockState(pos)));
+        for (int i = 1; i <= count; i++) {
+            final int ox, oy, oz;
+            try {
+                ox = Math.multiplyExact(dx, i);
+                oy = Math.multiplyExact(dy, i);
+                oz = Math.multiplyExact(dz, i);
+            } catch (ArithmeticException ex) {
+                throw new IllegalArgumentException("Stack offset is out of range");
+            }
+            for (Map.Entry<BlockPos, BlockState> entry : captured.entrySet()) {
+                BlockPos source = entry.getKey();
+                BlockPos target;
+                try {
+                    target = new BlockPos(Math.addExact(source.getX(), ox),
+                        Math.addExact(source.getY(), oy), Math.addExact(source.getZ(), oz));
+                } catch (ArithmeticException ex) {
+                    throw new IllegalArgumentException("Stack destination is out of range");
+                }
+                before.putIfAbsent(target, level.getBlockState(target));
+                after.put(target, entry.getValue());
+            }
+        }
+        if (!after.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Stack " + count + " copies (" + after.size() + " blocks)"));
+    }
+
     /** Mirrors a selected cuboid around its X or Z centre while preserving block orientation. */
     public static void mirror(LevelAccessor level, BlockRegion region, boolean alongX,
                               EditorHistory history) {
