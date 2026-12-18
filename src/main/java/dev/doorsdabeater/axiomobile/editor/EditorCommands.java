@@ -133,6 +133,20 @@ public final class EditorCommands {
                                                     new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
                                                         IntegerArgumentType.getInteger(ctx, "y"),
                                                         IntegerArgumentType.getInteger(ctx, "z"))))))))))))
+                .then(Commands.literal("measure")
+                    .executes(ctx -> measure(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("brushcube")
+                    .then(Commands.argument("radius", IntegerArgumentType.integer(1, 15))
+                        .then(Commands.argument("block", StringArgumentType.word())
+                            .then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("y", IntegerArgumentType.integer())
+                                    .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .executes(ctx -> brushCubeAt(ctx.getSource().getPlayerOrException(),
+                                            IntegerArgumentType.getInteger(ctx, "radius"),
+                                            resolveBlock(StringArgumentType.getString(ctx, "block")),
+                                            new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
+                                                IntegerArgumentType.getInteger(ctx, "y"),
+                                                IntegerArgumentType.getInteger(ctx, "z"))))))))))
                 .then(Commands.literal("move")
                     .then(Commands.argument("x", IntegerArgumentType.integer(-512, 512))
                         .then(Commands.argument("y", IntegerArgumentType.integer(-512, 512))
@@ -344,6 +358,34 @@ public final class EditorCommands {
                 + (r.maxZ()-r.minZ()+1) + " (" + r.volume() + " blocks)"));
             return 1;
         } catch (IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int measure(ServerPlayer player) {
+        try {
+            BlockRegion r = ServerEditorSessions.get(player).selection();
+            int sx = r.maxX() - r.minX() + 1;
+            int sy = r.maxY() - r.minY() + 1;
+            int sz = r.maxZ() - r.minZ() + 1;
+            player.sendSystemMessage(Component.literal("Selection measure: " + sx + " x " + sy + " x " + sz
+                + " = " + r.volume() + " blocks | min " + r.minX() + ", " + r.minY() + ", " + r.minZ()
+                + " | max " + r.maxX() + ", " + r.maxY() + ", " + r.maxZ()));
+            return 1;
+        } catch (IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int brushCubeAt(ServerPlayer player, int radius, BlockState block, BlockPos center) {
+        try {
+            int count = EditorWorldOperations.paintCube(level(player), center, radius, block,
+                ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Cube brush painted " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
             return 0;
         }
