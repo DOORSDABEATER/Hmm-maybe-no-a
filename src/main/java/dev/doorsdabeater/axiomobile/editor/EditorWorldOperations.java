@@ -273,6 +273,55 @@ public final class EditorWorldOperations {
     }
 
 
+    /** Paints a cube brush centered on the target block. */
+    public static int paintCube(LevelAccessor level, BlockPos center, int radius, BlockState paint,
+                                EditorHistory history) {
+        if (radius < 1 || radius > 15) throw new IllegalArgumentException("Cube brush radius must be 1-15");
+        long volume = (long) (radius * 2 + 1) * (radius * 2 + 1) * (radius * 2 + 1);
+        if (volume > MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Cube brush exceeds the operation safety limit");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        for (int y = -radius; y <= radius; y++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int x = -radius; x <= radius; x++) {
+                    BlockPos pos = center.offset(x, y, z);
+                    BlockState old = level.getBlockState(pos);
+                    if (old.equals(paint)) continue;
+                    before.put(pos, old);
+                    after.put(pos, paint);
+                }
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Cube brush paint " + before.size() + " blocks"));
+        return before.size();
+    }
+
+    /** Replaces only matching blocks inside a cube brush. */
+    public static int replaceCube(LevelAccessor level, BlockPos center, int radius, BlockState from,
+                                  BlockState to, EditorHistory history) {
+        if (radius < 1 || radius > 15) throw new IllegalArgumentException("Cube brush radius must be 1-15");
+        long volume = (long) (radius * 2 + 1) * (radius * 2 + 1) * (radius * 2 + 1);
+        if (volume > MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Cube brush exceeds the operation safety limit");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        for (int y = -radius; y <= radius; y++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int x = -radius; x <= radius; x++) {
+                    BlockPos pos = center.offset(x, y, z);
+                    BlockState old = level.getBlockState(pos);
+                    if (!old.equals(from)) continue;
+                    before.put(pos, old);
+                    after.put(pos, to);
+                }
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Cube brush replace " + before.size() + " blocks"));
+        return before.size();
+    }
+
+
     /** Raises or lowers a circular patch of terrain by one block per affected column. */
     public static int terrainAdjust(LevelAccessor level, BlockPos center, int radius, int direction,
                                     BlockState fill, EditorHistory history) {
