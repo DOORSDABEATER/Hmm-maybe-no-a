@@ -51,9 +51,9 @@ public final class AxiomobileClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_EDITOR_KEY.consumeClick()) {
                 if (client.screen instanceof EditorScreen) {
-                    client.setScreen(null);
+                    client.gui.setScreen(null);
                 } else if (client.screen == null) {
-                    client.setScreen(new EditorScreen());
+                    client.gui.setScreen(new EditorScreen());
                     Axiomobile.LOGGER.info("Axiomobile editor screen opened from keybind.");
                 }
             }
@@ -61,7 +61,7 @@ public final class AxiomobileClient implements ClientModInitializer {
             // Wait until the command/chat interaction has fully completed before changing screens.
             if (openEditorNextTick) {
                 openEditorNextTick = false;
-                client.setScreen(new EditorScreen());
+                client.gui.setScreen(new EditorScreen());
                 Axiomobile.LOGGER.info("Axiomobile editor screen opened.");
             }
         });
