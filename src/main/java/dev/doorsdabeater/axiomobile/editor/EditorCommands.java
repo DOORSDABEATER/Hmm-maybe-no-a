@@ -56,6 +56,23 @@ public final class EditorCommands {
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
                         .executes(ctx -> expand(ctx.getSource().getPlayerOrException(),
                             IntegerArgumentType.getInteger(ctx, "amount")))))
+                .then(Commands.literal("shrink")
+                    .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
+                        .executes(ctx -> shrink(ctx.getSource().getPlayerOrException(),
+                            IntegerArgumentType.getInteger(ctx, "amount")))))
+                .then(Commands.literal("selection")
+                    .then(Commands.literal("clear").executes(ctx -> clearSelection(ctx.getSource().getPlayerOrException())))
+                    .then(Commands.literal("info").executes(ctx -> selectionInfo(ctx.getSource().getPlayerOrException()))))
+                .then(Commands.literal("stack")
+                    .then(Commands.argument("count", IntegerArgumentType.integer(1, 32))
+                        .then(Commands.argument("x", IntegerArgumentType.integer(-512, 512))
+                            .then(Commands.argument("y", IntegerArgumentType.integer(-512, 512))
+                                .then(Commands.argument("z", IntegerArgumentType.integer(-512, 512))
+                                    .executes(ctx -> stack(ctx.getSource().getPlayerOrException(),
+                                        IntegerArgumentType.getInteger(ctx, "count"),
+                                        IntegerArgumentType.getInteger(ctx, "x"),
+                                        IntegerArgumentType.getInteger(ctx, "y"),
+                                        IntegerArgumentType.getInteger(ctx, "z"))))))))
                 .then(Commands.literal("smooth")
                     .executes(ctx -> smooth(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("terrain")
@@ -272,6 +289,64 @@ public final class EditorCommands {
             BlockRegion expanded = state.selection();
             EditorWorldOperations.checkSize(expanded);
             player.sendSystemMessage(Component.literal("Selection expanded to " + expanded.volume() + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+
+    private static int shrink(ServerPlayer player, int amount) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        try {
+            BlockRegion r = state.selection();
+            if (r.volume() <= 1 || r.maxX() - r.minX() + 1 <= amount * 2
+                || r.maxY() - r.minY() + 1 <= amount * 2
+                || r.maxZ() - r.minZ() + 1 <= amount * 2) {
+                throw new IllegalArgumentException("Shrink would make the selection empty");
+            }
+            state.markFirst(new BlockPos(r.minX() + amount, r.minY() + amount, r.minZ() + amount));
+            state.markSecond(new BlockPos(r.maxX() - amount, r.maxY() - amount, r.maxZ() - amount));
+            player.sendSystemMessage(Component.literal("Selection shrunk to " + state.selection().volume() + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int clearSelection(ServerPlayer player) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        state.markFirst(null);
+        state.markSecond(null);
+        player.sendSystemMessage(Component.literal("Selection cleared."));
+        return 1;
+    }
+
+    private static int selectionInfo(ServerPlayer player) {
+        try {
+            BlockRegion r = ServerEditorSessions.get(player).selection();
+            player.sendSystemMessage(Component.literal("Selection: "
+                + (r.maxX()-r.minX()+1) + " x " + (r.maxY()-r.minY()+1) + " x "
+                + (r.maxZ()-r.minZ()+1) + " (" + r.volume() + " blocks)"));
+            return 1;
+        } catch (IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int stack(ServerPlayer player, int count, int dx, int dy, int dz) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        try {
+            BlockRegion region = state.selection();
+            long total = region.volume() * count;
+            if (total > 250000) throw new IllegalArgumentException("Stack exceeds the 250,000 block safety limit");
+            for (int i = 1; i <= count; i++) {
+                EditorWorldOperations.duplicate(level(player), region, dx * i, dy * i, dz * i, state.history());
+            }
+            player.sendSystemMessage(Component.literal("Stacked " + count + " copies."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
