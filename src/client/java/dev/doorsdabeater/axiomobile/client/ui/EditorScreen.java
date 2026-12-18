@@ -382,19 +382,11 @@ public final class EditorScreen extends Screen {
                     sendServerCommand("axm selection info", "SELECTION INFO");
                     return true;
                 }
-                if (index == 0 || index == 1) {
-                    net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
-                    net.minecraft.core.BlockPos target = client.player != null ? client.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
-                    if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult blockHit
-                        && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
-                        target = blockHit.getBlockPos();
-                    }
-                    EditorSession.getInstance().markCorner(index == 0, target);
-                    sendServerCommand("axm " + (index == 0 ? "pos1 " : "pos2 ")
-                        + target.getX() + " " + target.getY() + " " + target.getZ(), ACTION_LABELS[index]);
-                } else {
+                if (index >= 2 && index < ACTION_COMMANDS.length) {
                     sendServerCommand(ACTION_COMMANDS[index], ACTION_LABELS[index]);
+                    return true;
                 }
+                notice = "That action is not available for " + EditorSession.getInstance().activeTool().displayName();
                 return true;
             }
         }
