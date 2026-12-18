@@ -43,9 +43,9 @@ public final class EditorScreen extends Screen {
     private int actionWidth;
     private int actionHeight;
     private int actionTop;
-    private static final String[] ACTION_LABELS = {"MARK A", "MARK B", "COPY", "CUT", "PASTE", "ROTATE", "UNDO", "REDO"};
-    private static final String[] ACTION_COMMANDS = {"axm pos1", "axm pos2", "axm copy", "axm cut",
-        "axm paste", "axm rotate", "axm undo", "axm redo"};
+    private static final String[] ACTION_LABELS = {"MARK A", "MARK B", "COPY", "CUT", "PASTE", "ROTATE", "MIRROR X", "DUPLICATE"};
+    private static final String[] ACTION_COMMANDS = {"", "", "axm copy", "axm cut",
+        "axm paste", "axm rotate", "axm mirror x", "axm duplicate 0 0 4"};
 
     public EditorScreen() {
         super(Component.literal("Axiomobile Editor"));
@@ -191,7 +191,18 @@ public final class EditorScreen extends Screen {
             int y = actionTop + row * (actionHeight + TILE_GAP);
             if (col >= 0 && col < 2 && row >= 0 && row < 4
                 && mouseX >= x && mouseX <= x + actionWidth && mouseY >= y && mouseY <= y + actionHeight) {
-                sendServerCommand(ACTION_COMMANDS[index], ACTION_LABELS[index]);
+                if (index == 0 || index == 1) {
+                    net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
+                    net.minecraft.core.BlockPos target = client.player != null ? client.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
+                    if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult blockHit
+                        && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                        target = blockHit.getBlockPos();
+                    }
+                    sendServerCommand("axm " + (index == 0 ? "pos1 " : "pos2 ")
+                        + target.getX() + " " + target.getY() + " " + target.getZ(), ACTION_LABELS[index]);
+                } else {
+                    sendServerCommand(ACTION_COMMANDS[index], ACTION_LABELS[index]);
+                }
                 return true;
             }
         }
