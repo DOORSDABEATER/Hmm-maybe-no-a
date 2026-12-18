@@ -5,6 +5,10 @@ import dev.doorsdabeater.axiomobile.client.ui.EditorScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -16,6 +20,12 @@ import java.io.IOException;
 
 public final class AxiomobileClient implements ClientModInitializer {
     private static boolean openEditorNextTick;
+    private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
+        Identifier.fromNamespaceAndPath("axiomobile", "editor")
+    );
+    private static final KeyMapping OPEN_EDITOR_KEY = KeyMappingHelper.registerKeyMapping(
+        new KeyMapping("key.axiomobile.open_editor", InputConstants.Type.KEYSYM, InputConstants.KEY_J, KEY_CATEGORY)
+    );
 
     @Override
     public void onInitializeClient() {
@@ -36,11 +46,21 @@ public final class AxiomobileClient implements ClientModInitializer {
             )
         );
 
-        // Wait until the command/chat interaction has fully completed before changing screens.
+        // The editor hotkey is configurable under Options > Controls > Axiomobile.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (OPEN_EDITOR_KEY.consumeClick()) {
+                if (client.screen instanceof EditorScreen) {
+                    client.setScreen(null);
+                } else if (client.screen == null) {
+                    client.setScreen(new EditorScreen());
+                    Axiomobile.LOGGER.info("Axiomobile editor screen opened from keybind.");
+                }
+            }
+
+            // Wait until the command/chat interaction has fully completed before changing screens.
             if (openEditorNextTick) {
                 openEditorNextTick = false;
-                client.gui.setScreen(new EditorScreen());
+                client.setScreen(new EditorScreen());
                 Axiomobile.LOGGER.info("Axiomobile editor screen opened.");
             }
         });
