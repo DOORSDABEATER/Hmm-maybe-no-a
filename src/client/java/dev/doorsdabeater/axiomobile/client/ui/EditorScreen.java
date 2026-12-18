@@ -68,9 +68,11 @@ public final class EditorScreen extends Screen {
         tileWidth = Math.max(54, (toolAreaWidth - (columns - 1) * TILE_GAP) / columns);
         actionLeft = panelLeft + 14 + toolAreaWidth + 12;
         actionWidth = Math.max(48, (panelLeft + panelWidth - actionLeft - 14 - TILE_GAP) / 2);
-        actionHeight = Math.max(30, Math.min(40, tileHeight));
-        actionTop = panelTop + HEADER_HEIGHT + 42;
         tileHeight = UiScale.clamp(UiScale.touchTarget(width, height), 34, 46);
+        actionTop = panelTop + HEADER_HEIGHT + 40;
+        int actionBottom = panelTop + panelHeight - FOOTER_HEIGHT - 8;
+        actionHeight = Math.max(24, Math.min(tileHeight,
+            (actionBottom - actionTop - 3 * TILE_GAP) / 4));
 
         commandY = panelTop + 7;
         closeLeft = panelLeft + panelWidth - 30;
