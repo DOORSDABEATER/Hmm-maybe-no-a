@@ -33,7 +33,7 @@ public final class EditorScreen extends Screen {
     private static final int FOOTER_HEIGHT = 28;
     private static final int TILE_GAP = 7;
 
-    private int scrollOffset;
+    private int scrollOffset;\n    private int actionScrollOffset;
     private int panelLeft;
     private int panelTop;
     private int panelWidth;
@@ -89,8 +89,7 @@ public final class EditorScreen extends Screen {
         settingBlockLeft = actionLeft;
         actionTop = panelTop + HEADER_HEIGHT + 78;
         int actionBottom = panelTop + panelHeight - FOOTER_HEIGHT - 8;
-        actionHeight = Math.max(24, Math.min(tileHeight,
-            (actionBottom - actionTop - 3 * TILE_GAP) / 4));
+        actionHeight = UiScale.clamp(tileHeight, 32, 48);
 
         commandY = panelTop + 7;
         closeLeft = panelLeft + panelWidth - 30;
@@ -214,12 +213,16 @@ public final class EditorScreen extends Screen {
                 x + tileWidth / 2, y + (tileHeight - 8) / 2, 0xFFF2F5FA);
         }
 
-        // Contextual actions call the server-authoritative editor command layer.
-        for (int i = 0; i < ACTION_LABELS.length; i++) {
-            int x = actionLeft + (i % 2) * (actionWidth + TILE_GAP);
-            int y = actionTop + (i / 2) * (actionHeight + TILE_GAP);
-            graphics.fill(x, y, x + actionWidth, y + actionHeight, 0xFF35445C);
-            graphics.fill(x, y, x + actionWidth, y + 1, 0xFF536C8E);
+        // Contextual actions have their own scroll position, independent of the tool palette.
+        int visibleActionRows = Math.max(1, (contentBottom - actionTop) / (actionHeight + TILE_GAP));
+        int firstAction = actionScrollOffset * 2;
+        int lastAction = Math.min(ACTION_LABELS.length, firstAction + visibleActionRows * 2);
+        for (int i = firstAction; i < lastAction; i++) {
+            int local = i - firstAction;
+            int x = actionLeft + (local % 2) * (actionWidth + TILE_GAP);
+            int y = actionTop + (local / 2) * (actionHeight + TILE_GAP);
+            graphics.fill(x, y, x + actionWidth, y + actionHeight, 0xFF27364B);
+            graphics.fill(x, y, x + actionWidth, y + 2, 0xFF6689B8);
             graphics.centeredText(font, Component.literal(actionLabel(i)),
                 x + actionWidth / 2, y + (actionHeight - 8) / 2, 0xFFF1F5FC);
         }
@@ -422,14 +425,17 @@ public final class EditorScreen extends Screen {
             return true;
         }
 
-        if (mouseY >= actionTop && mouseY < actionTop + 4 * (actionHeight + TILE_GAP)) {
+        int visibleActionRows = Math.max(1, (panelTop + panelHeight - FOOTER_HEIGHT - 8 - actionTop) / (actionHeight + TILE_GAP));
+        if (mouseX >= actionLeft && mouseY >= actionTop
+            && mouseY < actionTop + visibleActionRows * (actionHeight + TILE_GAP)) {
             int col = (int) ((mouseX - actionLeft) / (actionWidth + TILE_GAP));
             int row = (int) ((mouseY - actionTop) / (actionHeight + TILE_GAP));
-            int index = row * 2 + col;
+            int index = (actionScrollOffset + row) * 2 + col;
             int x = actionLeft + col * (actionWidth + TILE_GAP);
             int y = actionTop + row * (actionHeight + TILE_GAP);
-            if (col >= 0 && col < 2 && row >= 0 && row < 4
-                && mouseX >= x && mouseX <= x + actionWidth && mouseY >= y && mouseY <= y + actionHeight) {
+            if (col >= 0 && col < 2 && row >= 0 && row < visibleActionRows
+                && index < ACTION_LABELS.length && mouseX >= x && mouseX <= x + actionWidth
+                && mouseY >= y && mouseY <= y + actionHeight) {
                 if (index == 0 && executeActiveTool()) return true;
                 if (index == 1 && (EditorSession.getInstance().activeTool() == EditorTool.TERRAIN
                     || EditorSession.getInstance().activeTool() == EditorTool.SCULPT)) {
@@ -518,9 +524,20 @@ public final class EditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int rows = Math.max(1, (panelHeight - HEADER_HEIGHT - FOOTER_HEIGHT - 28) / (tileHeight + TILE_GAP));
-        int maxOffset = Math.max(0, (int) Math.ceil((double) TOOLS.length / columns) - rows);
-        scrollOffset = UiScale.clamp(scrollOffset - (int) Math.signum(verticalAmount), 0, maxOffset);
+        if (verticalAmount == 0) return true;
+        int direction = (int) Math.signum(verticalAmount);
+        int contentTop = panelTop + HEADER_HEIGHT + 12;
+        int contentBottom = panelTop + panelHeight - FOOTER_HEIGHT - 8;
+        if (mouseX >= actionLeft && mouseY >= actionTop && mouseY < contentBottom) {
+            int visibleRows = Math.max(1, (contentBottom - actionTop) / (actionHeight + TILE_GAP));
+            int totalRows = (ACTION_LABELS.length + 1) / 2;
+            int maxOffset = Math.max(0, totalRows - visibleRows);
+            actionScrollOffset = UiScale.clamp(actionScrollOffset - direction, 0, maxOffset);
+        } else if (mouseX >= panelLeft && mouseX < actionLeft && mouseY >= contentTop && mouseY < contentBottom) {
+            int rows = Math.max(1, (contentBottom - contentTop) / (tileHeight + TILE_GAP));
+            int maxOffset = Math.max(0, (int) Math.ceil((double) TOOLS.length / columns) - rows);
+            scrollOffset = UiScale.clamp(scrollOffset - direction, 0, maxOffset);
+        }
         return true;
     }
 
