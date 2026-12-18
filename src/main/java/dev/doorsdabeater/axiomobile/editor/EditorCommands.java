@@ -62,7 +62,16 @@ public final class EditorCommands {
                             .then(Commands.argument("block", StringArgumentType.word())
                                 .executes(ctx -> brushPaint(ctx.getSource().getPlayerOrException(),
                                     IntegerArgumentType.getInteger(ctx, "radius"),
-                                    resolveBlock(StringArgumentType.getString(ctx, "block")))))))
+                                    resolveBlock(StringArgumentType.getString(ctx, "block"))))
+                                .then(Commands.argument("x", IntegerArgumentType.integer())
+                                    .then(Commands.argument("y", IntegerArgumentType.integer())
+                                        .then(Commands.argument("z", IntegerArgumentType.integer())
+                                            .executes(ctx -> brushPaintAt(ctx.getSource().getPlayerOrException(),
+                                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                                resolveBlock(StringArgumentType.getString(ctx, "block")),
+                                                new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
+                                                    IntegerArgumentType.getInteger(ctx, "y"),
+                                                    IntegerArgumentType.getInteger(ctx, "z"))))))))))
                     .then(Commands.literal("replace")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
                             .then(Commands.argument("from", StringArgumentType.word())
@@ -70,7 +79,17 @@ public final class EditorCommands {
                                     .executes(ctx -> brushReplace(ctx.getSource().getPlayerOrException(),
                                         IntegerArgumentType.getInteger(ctx, "radius"),
                                         resolveBlock(StringArgumentType.getString(ctx, "from")),
-                                        resolveBlock(StringArgumentType.getString(ctx, "to")))))))))
+                                        resolveBlock(StringArgumentType.getString(ctx, "to"))))
+                                    .then(Commands.argument("x", IntegerArgumentType.integer())
+                                        .then(Commands.argument("y", IntegerArgumentType.integer())
+                                            .then(Commands.argument("z", IntegerArgumentType.integer())
+                                                .executes(ctx -> brushReplaceAt(ctx.getSource().getPlayerOrException(),
+                                                    IntegerArgumentType.getInteger(ctx, "radius"),
+                                                    resolveBlock(StringArgumentType.getString(ctx, "from")),
+                                                    resolveBlock(StringArgumentType.getString(ctx, "to")),
+                                                    new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
+                                                        IntegerArgumentType.getInteger(ctx, "y"),
+                                                        IntegerArgumentType.getInteger(ctx, "z"))))))))))))
                 .then(Commands.literal("move")
                     .then(Commands.argument("x", IntegerArgumentType.integer(-512, 512))
                         .then(Commands.argument("y", IntegerArgumentType.integer(-512, 512))
@@ -261,6 +280,31 @@ public final class EditorCommands {
     private static int brushReplace(ServerPlayer player, int radius, BlockState from, BlockState to) {
         try {
             int count = EditorWorldOperations.replaceSphere(level(player), player.blockPosition(), radius, from, to,
+                ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Brush replaced " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+
+    private static int brushPaintAt(ServerPlayer player, int radius, BlockState block, BlockPos center) {
+        try {
+            int count = EditorWorldOperations.paintSphere(level(player), center, radius, block,
+                ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Painted " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int brushReplaceAt(ServerPlayer player, int radius, BlockState from, BlockState to, BlockPos center) {
+        try {
+            int count = EditorWorldOperations.replaceSphere(level(player), center, radius, from, to,
                 ServerEditorSessions.get(player).history());
             player.sendSystemMessage(Component.literal("Brush replaced " + count + " blocks."));
             return 1;
