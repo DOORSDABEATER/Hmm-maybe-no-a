@@ -127,8 +127,9 @@ public final class EditorScreen extends Screen {
         graphics.text(font, "26.2  /  WORLD EDITOR", panelLeft + 104, panelTop + 8, 0xFFB8C7DE);
 
         // Undo and redo live in the command bar, not among the editing tools.
-        drawCommandButton(graphics, undoLeft, commandY, "UNDO", EditorSession.getInstance().history().canUndo());
-        drawCommandButton(graphics, redoLeft, commandY, "REDO", EditorSession.getInstance().history().canRedo());
+        // History lives on the authoritative server, so local client history is not a valid enabled-state source.
+        drawCommandButton(graphics, undoLeft, commandY, "UNDO", true);
+        drawCommandButton(graphics, redoLeft, commandY, "REDO", true);
         graphics.fill(closeLeft, commandY, closeLeft + 22, commandY + 22, 0xFF3B465B);
         graphics.centeredText(font, Component.literal("X"), closeLeft + 11, commandY + 7, 0xFFE7EDF7);
 
