@@ -154,6 +154,7 @@ public final class EditorScreen extends Screen {
                 graphics.text(font, "SHAPE  " + (optionSession.cubeBrush() ? "CUBE" : "SPHERE"),
                     settingMid + 5, settingY + 6, 0xFFE0E9F7);
             }
+        } else {
             graphics.text(font, "ACTIVE TOOL SETTINGS", settingBlockLeft, settingY + 6, 0xFF9EADC2);
         }
         String settingName;
