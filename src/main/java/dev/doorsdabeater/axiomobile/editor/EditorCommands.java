@@ -5,7 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -54,7 +54,7 @@ public final class EditorCommands {
     }
 
     private static BlockState resolveBlock(String id) {
-        ResourceLocation key = ResourceLocation.parse(id.contains(":") ? id : "minecraft:" + id);
+        Identifier key = Identifier.parse(id.contains(":") ? id : "minecraft:" + id);
         var block = BuiltInRegistries.BLOCK.get(key);
         if (block == null) throw new IllegalArgumentException("Unknown block: " + id);
         return block.defaultBlockState();
