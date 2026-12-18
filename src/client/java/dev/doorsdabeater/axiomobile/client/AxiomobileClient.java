@@ -20,6 +20,7 @@ import java.io.IOException;
 
 public final class AxiomobileClient implements ClientModInitializer {
     private static boolean openEditorNextTick;
+    private static boolean editorOpen;
     private static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
         Identifier.fromNamespaceAndPath("axiomobile", "editor")
     );
@@ -50,9 +51,11 @@ public final class AxiomobileClient implements ClientModInitializer {
         // The editor hotkey is configurable under Options > Controls > Axiomobile.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_EDITOR_KEY.consumeClick()) {
-                if (client.screen instanceof EditorScreen) {
+                if (editorOpen) {
+                    editorOpen = false;
                     client.gui.setScreen(null);
-                } else if (client.screen == null) {
+                } else {
+                    editorOpen = true;
                     client.gui.setScreen(new EditorScreen());
                     Axiomobile.LOGGER.info("Axiomobile editor screen opened from keybind.");
                 }
@@ -61,6 +64,7 @@ public final class AxiomobileClient implements ClientModInitializer {
             // Wait until the command/chat interaction has fully completed before changing screens.
             if (openEditorNextTick) {
                 openEditorNextTick = false;
+                editorOpen = true;
                 client.gui.setScreen(new EditorScreen());
                 Axiomobile.LOGGER.info("Axiomobile editor screen opened.");
             }
@@ -92,6 +96,10 @@ public final class AxiomobileClient implements ClientModInitializer {
         Axiomobile.LOGGER.info("Loaded {}: {}x{}x{}, {} non-air blocks",
             schematic.sourceFormat(), schematic.width(), schematic.height(), schematic.length(), schematic.blocks().size());
         return 1;
+    }
+
+    public static void markEditorClosed() {
+        editorOpen = false;
     }
 
     private static int openEditor() {
