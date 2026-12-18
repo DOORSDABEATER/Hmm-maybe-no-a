@@ -35,8 +35,19 @@ All commands below require operator permission level 2:
 | `/axm set <block_id>` | Fill the selected region with a block |
 | `/axm replace <from_id> <to_id>` | Replace one block type in the selected region |
 | `/axm undo`, `/axm redo` | Undo/redo this player's edits |
+| `/axm measure` | Report selection dimensions, volume, and min/max coordinates |
+| `/axm brushcube <radius> <block> <x> <y> <z>` | Apply an undoable cube brush at the target position |
 
-Selections and operations are bounded to protect server performance. The current per-operation limit is 32,768 blocks. Undo/redo history is in-memory and per-player; it is not persistent across server restarts.
+Selections and operations are bounded to protect server performance. The current per-operation limit is 32,768 blocks. Undo/redo history is in-memory and per-player; it is not persistent across server restarts. The sphere brush uses `/axm brush paint <radius> <block> <x> <y> <z>`; the editor's Brush/ Paint tools can switch between sphere and cube shapes.
+
+## Client editor features
+
+- J key or `/axiomobile` opens the touch-first editor.
+- Box selection supports two consecutive world taps on touchscreens; the panel also exposes explicit corner actions.
+- A 3D cuboid boundary and distinct Corner A / Corner B markers are rendered in the world.
+- The inspector shows corner coordinates and selection dimensions; Select exposes info and measurement actions.
+- Brush and Paint expose radius, material, and sphere/cube shape controls. Cube brush edits are undoable and bounded.
+- Undo/redo controls always target the server's per-player history.
 
 ## Schematic formats
 
@@ -51,6 +62,6 @@ The mod JAR is produced in `build/libs/`.
 
 ## Development status
 
-Version 0.4.0 is an active development milestone, **not a finished Axiom replacement**. Server-authoritative multiplayer command operations and per-player state are implemented. The full interactive selection/transform tools, terrain editing, schematic placement, complete block-state/tile-entity preservation, robust crash recovery, and desktop/Android runtime testing remain outstanding.
+Version 0.5.1 is an active development milestone, **not a finished Axiom replacement**. The 3D selection outline, touch-first two-tap box selection, selection measurement, sphere/cube brush painting, terrain editing, transforms, clipboard operations, and per-player server undo/redo are implemented. Schematic placement/export, full drag/lasso selection, advanced block-state and block-entity preservation, robust crash recovery, and real-device desktop/Android runtime testing remain outstanding.
 
 Please work in feature branches and open pull requests. Keep client UI/input separate from common/server editing behavior.
