@@ -205,10 +205,12 @@ public final class EditorScreen extends Screen {
 
     private String actionLabel(int index) {
         EditorTool tool = EditorSession.getInstance().activeTool();
+        if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";
         if (index != 0) return ACTION_LABELS[index];
         return switch (tool) {
             case BRUSH, PAINT -> "APPLY BRUSH";
-            case SCULPT, TERRAIN -> "RAISE TERRAIN";
+            case SCULPT -> "RAISE TERRAIN";
+            case TERRAIN -> "FLATTEN TERRAIN";
             case SMOOTH -> "SMOOTH AREA";
             case FILL -> "FILL STONE";
             case REPLACE -> "REPLACE DIRT";
@@ -226,7 +228,8 @@ public final class EditorScreen extends Screen {
         EditorTool tool = EditorSession.getInstance().activeTool();
         String command = switch (tool) {
             case BRUSH, PAINT -> brushCommand(EditorSession.getInstance().brushBlock());
-            case SCULPT, TERRAIN -> "axm terrain raise " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock();
+            case SCULPT -> "axm terrain raise " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock();
+            case TERRAIN -> "axm terrain flatten " + EditorSession.getInstance().terrainRadius() + " " + EditorSession.getInstance().brushBlock();
             case SMOOTH -> "axm smooth";
             case FILL -> "axm set minecraft:stone";
             case REPLACE -> "axm replace minecraft:dirt minecraft:stone";
@@ -305,6 +308,11 @@ public final class EditorScreen extends Screen {
             if (col >= 0 && col < 2 && row >= 0 && row < 4
                 && mouseX >= x && mouseX <= x + actionWidth && mouseY >= y && mouseY <= y + actionHeight) {
                 if (index == 0 && executeActiveTool()) return true;
+                if (index == 1 && (EditorSession.getInstance().activeTool() == EditorTool.TERRAIN
+                    || EditorSession.getInstance().activeTool() == EditorTool.SCULPT)) {
+                    sendServerCommand("axm terrain lower " + EditorSession.getInstance().terrainRadius(), "LOWER TERRAIN");
+                    return true;
+                }
                 if (index == 0 || index == 1) {
                     net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
                     net.minecraft.core.BlockPos target = client.player != null ? client.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
