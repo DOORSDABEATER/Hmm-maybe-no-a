@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.Permissions;
 
 /** Registers server-side editor actions so single-player and modded servers edit authoritative worlds. */
 public final class EditorCommands {
@@ -18,7 +19,7 @@ public final class EditorCommands {
 
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            dispatcher.register(Commands.literal("axm").requires(source -> source.hasPermission(2))
+            dispatcher.register(Commands.literal("axm").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 .then(Commands.literal("pos1").executes(ctx -> mark(ctx.getSource().getPlayerOrException(), true)))
                 .then(Commands.literal("pos2").executes(ctx -> mark(ctx.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("copy").executes(ctx -> copy(ctx.getSource().getPlayerOrException(), false)))
