@@ -158,6 +158,16 @@ public final class EditorScreen extends Screen {
         graphics.text(font, "SCROLL  •  ESC CLOSE", right - 126, bottom - 18, 0xFF9EADC2);
     }
 
+    private void sendServerCommand(String command, String label) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.getConnection() != null) {
+            client.getConnection().sendCommand(command);
+            notice = label + " request sent to server";
+        } else {
+            notice = "Join a world with Axiomobile server support";
+        }
+    }
+
     private void drawCommandButton(GuiGraphicsExtractor graphics, int x, int y, String label, boolean enabled) {
         graphics.fill(x, y, x + 44, y + 22, enabled ? 0xFF354B68 : 0xFF2B3445);
         graphics.centeredText(font, Component.literal(label), x + 22, y + 7,
@@ -178,13 +188,7 @@ public final class EditorScreen extends Screen {
             int y = actionTop + row * (actionHeight + TILE_GAP);
             if (col >= 0 && col < 2 && row >= 0 && row < 4
                 && mouseX >= x && mouseX <= x + actionWidth && mouseY >= y && mouseY <= y + actionHeight) {
-                Minecraft client = Minecraft.getInstance();
-                if (client.getConnection() != null) {
-                    client.getConnection().sendCommand(ACTION_COMMANDS[index]);
-                    notice = ACTION_LABELS[index] + " sent";
-                } else {
-                    notice = "Join a world with Axiomobile server support";
-                }
+                sendServerCommand(ACTION_COMMANDS[index], ACTION_LABELS[index]);
                 return true;
             }
         }
@@ -192,11 +196,11 @@ public final class EditorScreen extends Screen {
         if (mouseY >= commandY && mouseY <= commandY + 22) {
             EditorHistory history = EditorSession.getInstance().history();
             if (mouseX >= undoLeft && mouseX <= undoLeft + 44) {
-                notice = history.undo() ? "Undo applied" : "Nothing to undo";
+                sendServerCommand("axm undo", "UNDO");
                 return true;
             }
             if (mouseX >= redoLeft && mouseX <= redoLeft + 44) {
-                notice = history.redo() ? "Redo applied" : "Nothing to redo";
+                sendServerCommand("axm redo", "REDO");
                 return true;
             }
             if (mouseX >= closeLeft && mouseX <= closeLeft + 22) {
