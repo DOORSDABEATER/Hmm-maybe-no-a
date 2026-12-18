@@ -341,11 +341,7 @@ public final class EditorCommands {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
             BlockRegion region = state.selection();
-            long total = region.volume() * count;
-            if (total > 250000) throw new IllegalArgumentException("Stack exceeds the 250,000 block safety limit");
-            for (int i = 1; i <= count; i++) {
-                EditorWorldOperations.duplicate(level(player), region, dx * i, dy * i, dz * i, state.history());
-            }
+            EditorWorldOperations.stack(level(player), region, count, dx, dy, dz, state.history());
             player.sendSystemMessage(Component.literal("Stacked " + count + " copies."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
