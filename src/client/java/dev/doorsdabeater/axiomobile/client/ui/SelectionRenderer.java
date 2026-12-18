@@ -1,0 +1,54 @@
+package dev.doorsdabeater.axiomobile.client.ui;
+
+import dev.doorsdabeater.axiomobile.editor.BlockRegion;
+import dev.doorsdabeater.axiomobile.editor.EditorSession;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.RenderTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.Vec3;
+
+/** Camera-relative selection and corner gizmos, submitted through Minecraft's render queue. */
+public final class SelectionRenderer {
+    private SelectionRenderer() {}
+
+    public static void register() {
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
+            Minecraft client = Minecraft.getInstance();
+            if (client.level == null || client.player == null) return;
+            if (!(context.commandQueue() instanceof OrderedSubmitNodeCollector queue)) return;
+
+            EditorSession session = EditorSession.getInstance();
+            var pose = context.matrices();
+            if (pose == null) return;
+            Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+
+            BlockRegion region = session.selection();
+            if (region != null) {
+                pose.pushPose();
+                pose.translate(region.minX() - camera.x, region.minY() - camera.y, region.minZ() - camera.z);
+                double sx = region.maxX() - region.minX() + 1.0;
+                double sy = region.maxY() - region.minY() + 1.0;
+                double sz = region.maxZ() - region.minZ() + 1.0;
+                queue.submitShapeOutline(pose, Shapes.box(0, 0, 0, sx, sy, sz),
+                    RenderTypes.lines(), 0xFF4DABFF, 2.0F, false);
+                pose.popPose();
+            }
+
+            drawCorner(queue, pose, session.cornerA(), camera, 0xFF38E68A);
+            drawCorner(queue, pose, session.cornerB(), camera, 0xFFFFB347);
+        });
+    }
+
+    private static void drawCorner(OrderedSubmitNodeCollector queue,
+                                   com.mojang.blaze3d.vertex.PoseStack pose,
+                                   BlockPos corner, Vec3 camera, int color) {
+        if (corner == null) return;
+        pose.pushPose();
+        pose.translate(corner.getX() - camera.x, corner.getY() - camera.y, corner.getZ() - camera.z);
+        queue.submitShapeOutline(pose, Shapes.block(), RenderTypes.lines(), color, 3.0F, false);
+        pose.popPose();
+    }
+}
