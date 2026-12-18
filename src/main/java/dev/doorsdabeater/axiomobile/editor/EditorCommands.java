@@ -20,14 +20,57 @@ public final class EditorCommands {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("axm").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                .then(Commands.literal("pos1").executes(ctx -> mark(ctx.getSource().getPlayerOrException(), true)))
-                .then(Commands.literal("pos2").executes(ctx -> mark(ctx.getSource().getPlayerOrException(), false)))
+                .then(Commands.literal("pos1")
+                    .executes(ctx -> mark(ctx.getSource().getPlayerOrException(), true))
+                    .then(Commands.argument("x", IntegerArgumentType.integer())
+                        .then(Commands.argument("y", IntegerArgumentType.integer())
+                            .then(Commands.argument("z", IntegerArgumentType.integer())
+                                .executes(ctx -> markAt(ctx.getSource().getPlayerOrException(), true,
+                                    IntegerArgumentType.getInteger(ctx, "x"), IntegerArgumentType.getInteger(ctx, "y"),
+                                    IntegerArgumentType.getInteger(ctx, "z")))))))
+                .then(Commands.literal("pos2")
+                    .executes(ctx -> mark(ctx.getSource().getPlayerOrException(), false))
+                    .then(Commands.argument("x", IntegerArgumentType.integer())
+                        .then(Commands.argument("y", IntegerArgumentType.integer())
+                            .then(Commands.argument("z", IntegerArgumentType.integer())
+                                .executes(ctx -> markAt(ctx.getSource().getPlayerOrException(), false,
+                                    IntegerArgumentType.getInteger(ctx, "x"), IntegerArgumentType.getInteger(ctx, "y"),
+                                    IntegerArgumentType.getInteger(ctx, "z")))))))
                 .then(Commands.literal("copy").executes(ctx -> copy(ctx.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("cut").executes(ctx -> copy(ctx.getSource().getPlayerOrException(), true)))
                 .then(Commands.literal("paste").executes(ctx -> paste(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("undo").executes(ctx -> history(ctx.getSource().getPlayerOrException(), true)))
                 .then(Commands.literal("redo").executes(ctx -> history(ctx.getSource().getPlayerOrException(), false)))
                 .then(Commands.literal("rotate").executes(ctx -> rotate(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("duplicate")
+                    .then(Commands.argument("x", IntegerArgumentType.integer(-512, 512))
+                        .then(Commands.argument("y", IntegerArgumentType.integer(-512, 512))
+                            .then(Commands.argument("z", IntegerArgumentType.integer(-512, 512))
+                                .executes(ctx -> duplicate(ctx.getSource().getPlayerOrException(),
+                                    IntegerArgumentType.getInteger(ctx, "x"), IntegerArgumentType.getInteger(ctx, "y"),
+                                    IntegerArgumentType.getInteger(ctx, "z")))))))
+                .then(Commands.literal("mirror")
+                    .then(Commands.literal("x").executes(ctx -> mirror(ctx.getSource().getPlayerOrException(), true)))
+                    .then(Commands.literal("z").executes(ctx -> mirror(ctx.getSource().getPlayerOrException(), false))))
+                .then(Commands.literal("expand")
+                    .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
+                        .executes(ctx -> expand(ctx.getSource().getPlayerOrException(),
+                            IntegerArgumentType.getInteger(ctx, "amount")))))
+                .then(Commands.literal("brush")
+                    .then(Commands.literal("paint")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
+                            .then(Commands.argument("block", StringArgumentType.word())
+                                .executes(ctx -> brushPaint(ctx.getSource().getPlayerOrException(),
+                                    IntegerArgumentType.getInteger(ctx, "radius"),
+                                    resolveBlock(StringArgumentType.getString(ctx, "block")))))))
+                    .then(Commands.literal("replace")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 24))
+                            .then(Commands.argument("from", StringArgumentType.word())
+                                .then(Commands.argument("to", StringArgumentType.word())
+                                    .executes(ctx -> brushReplace(ctx.getSource().getPlayerOrException(),
+                                        IntegerArgumentType.getInteger(ctx, "radius"),
+                                        resolveBlock(StringArgumentType.getString(ctx, "from")),
+                                        resolveBlock(StringArgumentType.getString(ctx, "to")))))))))
                 .then(Commands.literal("move")
                     .then(Commands.argument("x", IntegerArgumentType.integer(-512, 512))
                         .then(Commands.argument("y", IntegerArgumentType.integer(-512, 512))
@@ -147,6 +190,81 @@ public final class EditorCommands {
             player.sendSystemMessage(Component.literal("Rotated selection 90 degrees clockwise."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+
+    private static int markAt(ServerPlayer player, boolean first, int x, int y, int z) {
+        BlockPos pos = new BlockPos(x, y, z);
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        if (first) state.markFirst(pos); else state.markSecond(pos);
+        player.sendSystemMessage(Component.literal((first ? "Selection corner A" : "Selection corner B")
+            + " set to " + pos.toShortString()));
+        return 1;
+    }
+
+    private static int duplicate(ServerPlayer player, int x, int y, int z) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        try {
+            BlockRegion region = state.selection();
+            EditorWorldOperations.duplicate(level(player), region, x, y, z, state.history());
+            player.sendSystemMessage(Component.literal("Duplicated selection by " + x + ", " + y + ", " + z + "."));
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int mirror(ServerPlayer player, boolean alongX) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        try {
+            EditorWorldOperations.mirror(level(player), state.selection(), alongX, state.history());
+            player.sendSystemMessage(Component.literal("Mirrored selection along " + (alongX ? "X" : "Z") + "."));
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int expand(ServerPlayer player, int amount) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        try {
+            BlockRegion region = state.selection();
+            state.markFirst(new BlockPos(region.minX() - amount, region.minY() - amount, region.minZ() - amount));
+            state.markSecond(new BlockPos(region.maxX() + amount, region.maxY() + amount, region.maxZ() + amount));
+            BlockRegion expanded = state.selection();
+            EditorWorldOperations.checkSize(expanded);
+            player.sendSystemMessage(Component.literal("Selection expanded to " + expanded.volume() + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int brushPaint(ServerPlayer player, int radius, BlockState block) {
+        try {
+            int count = EditorWorldOperations.paintSphere(level(player), player.blockPosition(), radius, block,
+                ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Painted " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int brushReplace(ServerPlayer player, int radius, BlockState from, BlockState to) {
+        try {
+            int count = EditorWorldOperations.replaceSphere(level(player), player.blockPosition(), radius, from, to,
+                ServerEditorSessions.get(player).history());
+            player.sendSystemMessage(Component.literal("Brush replaced " + count + " blocks."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
             return 0;
         }
