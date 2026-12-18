@@ -278,9 +278,28 @@ public final class EditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (event.button() != 0 && event.button() != 1) return super.mouseClicked(event, doubleClick);
         double mouseX = event.x();
         double mouseY = event.y();
+
+        // Outside the panel, left tap marks corner A and right tap marks corner B
+        // using the current world crosshair target. This also works with touch emulation.
+        boolean insidePanel = mouseX >= panelLeft && mouseX <= panelLeft + panelWidth
+            && mouseY >= panelTop && mouseY <= panelTop + panelHeight;
+        if (!insidePanel) {
+            Minecraft client = Minecraft.getInstance();
+            if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                net.minecraft.core.BlockPos target = hit.getBlockPos();
+                String corner = event.button() == 0 ? "pos1" : "pos2";
+                sendServerCommand("axm " + corner + " " + target.getX() + " " + target.getY() + " " + target.getZ(),
+                    event.button() == 0 ? "MARK A" : "MARK B");
+                return true;
+            }
+            notice = "Aim at a block, then tap outside the panel";
+            return true;
+        }
+        if (event.button() == 1) return super.mouseClicked(event, doubleClick);
 
         EditorSession options = EditorSession.getInstance();
         if (mouseY >= settingY && mouseY <= settingY + 19
