@@ -25,7 +25,7 @@ public final class EditorScreen extends Screen {
         EditorTool.SELECT, EditorTool.BOX_SELECT, EditorTool.MOVE, EditorTool.ROTATE,
         EditorTool.RESIZE, EditorTool.STACK, EditorTool.MIRROR, EditorTool.DUPLICATE,
         EditorTool.COPY, EditorTool.PASTE, EditorTool.BRUSH, EditorTool.PAINT,
-        EditorTool.SCULPT, EditorTool.SMOOTH, EditorTool.FILL, EditorTool.REPLACE,
+        EditorTool.SCULPT, EditorTool.SMOOTH, EditorTool.FILL, EditorTool.REPLACE, EditorTool.EYEDROPPER,
         EditorTool.TERRAIN
     };
 
@@ -373,6 +373,16 @@ public final class EditorScreen extends Screen {
             && mouseY >= panelTop && mouseY <= panelTop + panelHeight;
         if (!insidePanel) {
             Minecraft client = Minecraft.getInstance();
+            if (options.activeTool() == EditorTool.EYEDROPPER) {
+                if (client.level != null && client.hitResult instanceof net.minecraft.world.phys.BlockHitResult sample
+                    && sample.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    net.minecraft.world.level.block.Block sampled = client.level.getBlockState(sample.getBlockPos()).getBlock();
+                    String blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(sampled).toString();
+                    options.setBrushBlock(blockId);
+                    notice = "Eyedropper: " + blockId;
+                } else { notice = "Aim at a block to sample it"; }
+                return true;
+            }
             if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
