@@ -19,6 +19,7 @@ public final class EditorSession {
     private int stackCount = 3;
     private boolean cubeBrush;
     private int blockPaletteIndex;
+    private String sampledBlock;
     private static final String[] BLOCK_PALETTE = {"minecraft:stone", "minecraft:cobblestone", "minecraft:stone_bricks", "minecraft:oak_planks", "minecraft:glass", "minecraft:grass_block", "minecraft:dirt", "minecraft:sand", "minecraft:deepslate", "minecraft:bricks", "minecraft:quartz_block", "minecraft:glowstone"};
 
     private EditorSession() {}
@@ -53,6 +54,13 @@ public final class EditorSession {
     public boolean cycleBrushShape() { cubeBrush = !cubeBrush; return cubeBrush; }
     public int stackCount() { return stackCount; }
     public void setStackCount(int count) { stackCount = Math.max(1, Math.min(32, count)); }
-    public String brushBlock() { return BLOCK_PALETTE[blockPaletteIndex]; }
-    public String cycleBrushBlock() { blockPaletteIndex = (blockPaletteIndex + 1) % BLOCK_PALETTE.length; return brushBlock(); }
+    public String brushBlock() { return sampledBlock != null ? sampledBlock : BLOCK_PALETTE[blockPaletteIndex]; }
+    public void setBrushBlock(String blockId) {
+        if (blockId == null || blockId.isBlank()) return;
+        for (int i = 0; i < BLOCK_PALETTE.length; i++) {
+            if (BLOCK_PALETTE[i].equals(blockId)) { blockPaletteIndex = i; sampledBlock = null; return; }
+        }
+        sampledBlock = blockId;
+    }
+    public String cycleBrushBlock() { sampledBlock = null; blockPaletteIndex = (blockPaletteIndex + 1) % BLOCK_PALETTE.length; return brushBlock(); }
 }
