@@ -17,6 +17,7 @@ public enum EditorTool {
     PASTE("Paste"),
     BRUSH("Brush"),
     PAINT("Paint"),
+    EYEDROPPER("Eyedropper"),
     SCULPT("Sculpt"),
     SMOOTH("Smooth"),
     FILL("Fill"),
