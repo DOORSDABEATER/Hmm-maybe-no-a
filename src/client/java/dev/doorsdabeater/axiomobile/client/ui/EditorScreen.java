@@ -373,12 +373,12 @@ public final class EditorScreen extends Screen {
             && mouseY >= panelTop && mouseY <= panelTop + panelHeight;
         if (!insidePanel) {
             Minecraft client = Minecraft.getInstance();
-            if (options.activeTool() == EditorTool.EYEDROPPER) {
+            if (EditorSession.getInstance().activeTool() == EditorTool.EYEDROPPER) {
                 if (client.level != null && client.hitResult instanceof net.minecraft.world.phys.BlockHitResult sample
                     && sample.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                     net.minecraft.world.level.block.Block sampled = client.level.getBlockState(sample.getBlockPos()).getBlock();
                     String blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(sampled).toString();
-                    options.setBrushBlock(blockId);
+                    EditorSession.getInstance().setBrushBlock(blockId);
                     notice = "Eyedropper: " + blockId;
                 } else { notice = "Aim at a block to sample it"; }
                 return true;
