@@ -385,58 +385,90 @@ public final class EditorScreen extends Screen {
             && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? blockHit : null;
     }
 
-    private SelectionMask buildScreenLassoMask() {
-        if (lassoScreenPoints.size() < 3) throw new IllegalArgumentException("Draw a closed loop with at least 3 points");
-        Minecraft client = Minecraft.getInstance();
-        Vec3 origin = client.gameRenderer.mainCamera().position();
-        projectedLassoPoints.clear();
-        List<SelectionMask.Point> worldPoints = projectedLassoPoints;
-        int stride = Math.max(1, (int) Math.ceil((double) lassoScreenPoints.size() / 128.0));
-        for (int i = 0; i < lassoScreenPoints.size(); i += stride) {
-            ScreenPoint point = lassoScreenPoints.get(i);
-            Vec3 direction = screenRay(point.x(), point.y());
-            double dy = direction.y;
-            if (Math.abs(dy) < 1.0E-6) continue;
-            double distance = (lassoPlaneY - origin.y) / dy;
-            if (distance <= 0 || distance > 512) continue;
-            Vec3 hit = origin.add(direction.scale(distance));
-            SelectionMask.Point worldPoint = new SelectionMask.Point(BlockPos.containing(hit.x, 0, hit.z).getX(),
-                BlockPos.containing(hit.x, 0, hit.z).getZ());
-            if (worldPoints.isEmpty() || !worldPoints.get(worldPoints.size() - 1).equals(worldPoint)) worldPoints.add(worldPoint);
-        }
-        ScreenPoint last = lassoScreenPoints.get(lassoScreenPoints.size() - 1);
-        Vec3 direction = screenRay(last.x(), last.y());
-        if (Math.abs(direction.y) > 1.0E-6) {
-            double distance = (lassoPlaneY - origin.y) / direction.y;
-            if (distance > 0 && distance <= 512) {
-                Vec3 hit = origin.add(direction.scale(distance));
-                SelectionMask.Point point = new SelectionMask.Point(BlockPos.containing(hit.x, 0, hit.z).getX(),
-                    BlockPos.containing(hit.x, 0, hit.z).getZ());
-                if (worldPoints.isEmpty() || !worldPoints.get(worldPoints.size() - 1).equals(point)) worldPoints.add(point);
+    private boolean isInsideScreenLasso(double x, double y) {
+        boolean inside = false;
+        for (int i = 0, j = lassoScreenPoints.size() - 1; i < lassoScreenPoints.size(); j = i++) {
+            ScreenPoint a = lassoScreenPoints.get(i);
+            ScreenPoint b = lassoScreenPoints.get(j);
+            if ((a.y() > y) != (b.y() > y)
+                && x < (b.x() - a.x()) * (y - a.y()) / (b.y() - a.y()) + a.x()) {
+                inside = !inside;
             }
         }
-        return SelectionMask.lasso(worldPoints, lassoPlaneY, lassoPlaneY);
+        return inside;
+    }
+
+    /** Converts a screen-space lasso into a depth-aware set of actual world blocks. */
+    private SelectionMask buildScreenLassoMask() {
+        if (lassoScreenPoints.size() < 3) throw new IllegalArgumentException("Draw a loop with at least 3 points");
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || client.player == null) {
+            throw new IllegalArgumentException("Join a world before making a 3D selection");
+        }
+        double minX = lassoScreenPoints.stream().mapToDouble(ScreenPoint::x).min().orElse(0);
+        double maxX = lassoScreenPoints.stream().mapToDouble(ScreenPoint::x).max().orElse(0);
+        double minY = lassoScreenPoints.stream().mapToDouble(ScreenPoint::y).min().orElse(0);
+        double maxY = lassoScreenPoints.stream().mapToDouble(ScreenPoint::y).max().orElse(0);
+        double area = Math.max(1.0, (maxX - minX) * (maxY - minY));
+        double step = Math.max(4.0, Math.sqrt(area / 128.0));
+        java.util.LinkedHashSet<BlockPos> selected = new java.util.LinkedHashSet<>();
+        Vec3 cameraOrigin = client.gameRenderer.mainCamera().position();
+        int rays = 0;
+        for (double y = minY + step * 0.5; y <= maxY && rays < 128; y += step) {
+            for (double x = minX + step * 0.5; x <= maxX && rays < 128; x += step) {
+                if (!isInsideScreenLasso(x, y)) continue;
+                rays++;
+                Vec3 direction = screenRay(x, y);
+                Vec3 rayStart = cameraOrigin;
+                for (int depth = 0; depth < 16 && selected.size() < 512; depth++) {
+                    Vec3 rayEnd = cameraOrigin.add(direction.scale(96.0));
+                    var hit = client.level.clip(new net.minecraft.world.level.ClipContext(
+                        rayStart, rayEnd,
+                        net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE,
+                        client.player));
+                    if (!(hit instanceof net.minecraft.world.phys.BlockHitResult blockHit)
+                        || blockHit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) break;
+                    BlockPos block = blockHit.getBlockPos().immutable();
+                    if (!client.level.getBlockState(block).isAir()) selected.add(block);
+                    rayStart = blockHit.getLocation().add(direction.scale(1.001));
+                    if (rayStart.distanceTo(cameraOrigin) >= 96.0) break;
+                }
+                if (selected.size() >= 512) break;
+            }
+        }
+        // Add the exact stroke samples too, preserving narrow shapes when the interior grid is sparse.
+        for (ScreenPoint point : lassoScreenPoints) {
+            if (selected.size() >= 512) break;
+            var hit = screenBlockHit(point.x(), point.y());
+            if (hit != null) selected.add(hit.getBlockPos().immutable());
+        }
+        if (selected.isEmpty()) throw new IllegalArgumentException("The lasso did not pass over any selectable blocks");
+        return SelectionMask.of(selected);
     }
 
     private boolean finishLasso() {
         EditorSession session = EditorSession.getInstance();
         try {
             SelectionMask mask = buildScreenLassoMask();
-            if (projectedLassoPoints.size() < 3) {
-                notice = "Lasso needs 3 or more points that intersect the target plane";
-                return true;
+            List<BlockPos> blocks = new ArrayList<>(mask.blocks());
+            sendServerCommand("axm mask clear", "CLEARING PREVIOUS MASK");
+            for (int start = 0; start < blocks.size(); start += 8) {
+                int end = Math.min(blocks.size(), start + 8);
+                StringBuilder encoded = new StringBuilder();
+                for (int i = start; i < end; i++) {
+                    BlockPos pos = blocks.get(i);
+                    if (encoded.length() > 0) encoded.append(';');
+                    encoded.append(pos.getX()).append(',').append(pos.getY()).append(',').append(pos.getZ());
+                }
+                sendServerCommand("axm mask blocks " + encoded, "SENDING 3D SELECTION");
             }
-            sendServerCommand("axm mask clear", "STARTING LASSO");
-            for (SelectionMask.Point point : projectedLassoPoints) {
-                sendServerCommand("axm mask point " + point.x() + " " + point.z(), "ADDING LASSO POINT");
-            }
-            sendServerCommand("axm mask finish " + lassoPlaneY + " " + lassoPlaneY,
-                "LASSO SELECTED " + mask.size() + " BLOCKS");
             session.setSelectionMask(mask);
             session.clearLasso();
+            notice = "3D lasso selected " + mask.size() + " blocks through depth";
             return true;
         } catch (IllegalArgumentException ex) {
-            notice = "Lasso: " + ex.getMessage();
+            notice = "3D lasso: " + ex.getMessage();
             return true;
         }
     }
