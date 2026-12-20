@@ -63,6 +63,20 @@ public final class EditorCommands {
                 .then(Commands.literal("selection")
                     .then(Commands.literal("clear").executes(ctx -> clearSelection(ctx.getSource().getPlayerOrException())))
                     .then(Commands.literal("info").executes(ctx -> selectionInfo(ctx.getSource().getPlayerOrException()))))
+                .then(Commands.literal("mask")
+                    .then(Commands.literal("clear").executes(ctx -> clearMask(ctx.getSource().getPlayerOrException())))
+                    .then(Commands.literal("point")
+                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                            .then(Commands.argument("z", IntegerArgumentType.integer())
+                                .executes(ctx -> addMaskPoint(ctx.getSource().getPlayerOrException(),
+                                    IntegerArgumentType.getInteger(ctx, "x"),
+                                    IntegerArgumentType.getInteger(ctx, "z"))))))
+                    .then(Commands.literal("finish")
+                        .then(Commands.argument("minY", IntegerArgumentType.integer())
+                            .then(Commands.argument("maxY", IntegerArgumentType.integer())
+                                .executes(ctx -> finishMask(ctx.getSource().getPlayerOrException(),
+                                    IntegerArgumentType.getInteger(ctx, "minY"),
+                                    IntegerArgumentType.getInteger(ctx, "maxY")))))))
                 .then(Commands.literal("stack")
                     .then(Commands.argument("count", IntegerArgumentType.integer(1, 32))
                         .then(Commands.argument("x", IntegerArgumentType.integer(-512, 512))
@@ -169,6 +183,40 @@ public final class EditorCommands {
         );
     }
 
+    private static int clearMask(ServerPlayer player) {
+        ServerEditorSessions.State state = ServerEditorSessions.get(player);
+        state.clearLassoPoints();
+        state.markFirst(null);
+        state.markSecond(null);
+        player.sendSystemMessage(Component.literal("Lasso selection cleared."));
+        return 1;
+    }
+
+    private static int addMaskPoint(ServerPlayer player, int x, int z) {
+        try {
+            ServerEditorSessions.get(player).addLassoPoint(x, z);
+            player.sendSystemMessage(Component.literal("Lasso point added: " + x + ", " + z));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int finishMask(ServerPlayer player, int minY, int maxY) {
+        try {
+            ServerEditorSessions.State state = ServerEditorSessions.get(player);
+            state.finishLasso(minY, maxY);
+            SelectionMask mask = state.selectionMask();
+            player.sendSystemMessage(Component.literal("Lasso selected " + mask.size()
+                + " blocks across Y " + minY + ".." + maxY + ". Use Fill or Replace to edit it."));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
     private static ServerLevel level(ServerPlayer player) {
         return (ServerLevel) player.level();
     }
@@ -219,9 +267,15 @@ public final class EditorCommands {
     private static int fill(ServerPlayer player, net.minecraft.world.level.block.state.BlockState block) {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
-            BlockRegion region = state.selection();
-            EditorWorldOperations.fill(level(player), region, block, state.history());
-            player.sendSystemMessage(Component.literal("Filled " + region.volume() + " blocks."));
+            SelectionMask mask = state.selectionMask();
+            if (mask != null) {
+                EditorWorldOperations.fill(level(player), mask, block, state.history());
+                player.sendSystemMessage(Component.literal("Filled " + mask.size() + " lasso-selected blocks."));
+            } else {
+                BlockRegion region = state.selection();
+                EditorWorldOperations.fill(level(player), region, block, state.history());
+                player.sendSystemMessage(Component.literal("Filled " + region.volume() + " blocks."));
+            }
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
@@ -233,7 +287,10 @@ public final class EditorCommands {
                                net.minecraft.world.level.block.state.BlockState to) {
         ServerEditorSessions.State state = ServerEditorSessions.get(player);
         try {
-            int count = EditorWorldOperations.replace(level(player), state.selection(), from, to, state.history());
+            SelectionMask mask = state.selectionMask();
+            int count = mask != null
+                ? EditorWorldOperations.replace(level(player), mask, from, to, state.history())
+                : EditorWorldOperations.replace(level(player), state.selection(), from, to, state.history());
             player.sendSystemMessage(Component.literal("Replaced " + count + " blocks."));
             return 1;
         } catch (IllegalArgumentException | IllegalStateException ex) {
