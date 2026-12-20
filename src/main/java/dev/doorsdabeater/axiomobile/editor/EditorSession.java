@@ -1,16 +1,22 @@
 package dev.doorsdabeater.axiomobile.editor;
 
-import dev.doorsdabeater.axiomobile.io.SchematicData;\nimport java.util.ArrayList;\nimport java.util.List;
+import dev.doorsdabeater.axiomobile.io.SchematicData;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Client-side editor state shared by the UI and world-editing tools. */
 public final class EditorSession {
     private static final EditorSession INSTANCE = new EditorSession();
 
     private EditorTool activeTool = EditorTool.SELECT;
-    private BlockRegion selection;\n    private SelectionMask selectionMask;
+    private BlockRegion selection;
+    private SelectionMask selectionMask;
     private net.minecraft.core.BlockPos cornerA;
     private net.minecraft.core.BlockPos cornerB;
-    private BlockClipboard clipboard;\n    private final List<SelectionMask.Point> lassoPoints = new ArrayList<>();\n    private int lassoMinY = Integer.MAX_VALUE;\n    private int lassoMaxY = Integer.MIN_VALUE;
+    private BlockClipboard clipboard;
+    private final List<SelectionMask.Point> lassoPoints = new ArrayList<>();
+    private int lassoMinY = Integer.MAX_VALUE;
+    private int lassoMaxY = Integer.MIN_VALUE;
     private final EditorHistory history = new EditorHistory(100);
     private SchematicData loadedSchematic;
     private int brushRadius = 3;
@@ -28,7 +34,9 @@ public final class EditorSession {
     public EditorTool activeTool() { return activeTool; }
     public void setActiveTool(EditorTool tool) { activeTool = tool; }
     public BlockRegion selection() { return selection; }
-    public void setSelection(BlockRegion selection) { this.selection = selection; this.selectionMask = null; }\n    public SelectionMask selectionMask() { return selectionMask; }\n    public void setSelectionMask(SelectionMask mask) { this.selectionMask = mask; this.selection = mask == null ? null : mask.bounds(); }
+    public void setSelection(BlockRegion selection) { this.selection = selection; this.selectionMask = null; }
+    public SelectionMask selectionMask() { return selectionMask; }
+    public void setSelectionMask(SelectionMask mask) { this.selectionMask = mask; this.selection = mask == null ? null : mask.bounds(); }
     public void markCorner(boolean first, net.minecraft.core.BlockPos position) {
         if (first) cornerA = position == null ? null : position.immutable();
         else cornerB = position == null ? null : position.immutable();
