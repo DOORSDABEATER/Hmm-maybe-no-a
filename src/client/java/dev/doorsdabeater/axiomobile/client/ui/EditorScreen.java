@@ -330,7 +330,7 @@ public final class EditorScreen extends Screen {
             }
             sendServerCommand("axm mask finish " + session.lassoMinY() + " " + session.lassoMaxY(),
                 "LASSO SELECTED " + mask.size() + " BLOCKS");
-            session.setSelection(mask.bounds());
+            session.setSelectionMask(mask);
             session.clearLasso();
             return true;
         } catch (IllegalArgumentException ex) {
