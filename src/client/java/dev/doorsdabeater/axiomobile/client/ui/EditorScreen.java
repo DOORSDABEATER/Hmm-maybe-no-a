@@ -388,7 +388,7 @@ public final class EditorScreen extends Screen {
     private SelectionMask buildScreenLassoMask() {
         if (lassoScreenPoints.size() < 3) throw new IllegalArgumentException("Draw a closed loop with at least 3 points");
         Minecraft client = Minecraft.getInstance();
-        Vec3 origin = client.gameRenderer.mainCamera().getPosition();
+        Vec3 origin = client.gameRenderer.mainCamera().position();
         projectedLassoPoints.clear();
         List<SelectionMask.Point> worldPoints = projectedLassoPoints;
         int stride = Math.max(1, (int) Math.ceil((double) lassoScreenPoints.size() / 128.0));
