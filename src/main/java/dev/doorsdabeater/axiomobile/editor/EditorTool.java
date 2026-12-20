@@ -26,7 +26,6 @@ public enum EditorTool {
     BIOME("Biome"),
     PATH("Path"),
     MEASURE("Measure"),
-    EYEDROPPER("Eyedropper"),
     ANNOTATE("Annotate"),
     UNDO("Undo"),
     REDO("Redo"),
