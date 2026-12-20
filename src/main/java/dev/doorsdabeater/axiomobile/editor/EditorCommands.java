@@ -226,7 +226,7 @@ public final class EditorCommands {
             }
             ServerEditorSessions.get(player).addMaskBlocks(positions);
             return positions.size();
-        } catch (NumberFormatException | IllegalArgumentException ex) {
+        } catch (IllegalArgumentException ex) {
             player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
             return 0;
         }
