@@ -391,7 +391,7 @@ public final class EditorScreen extends Screen {
         Vec3 origin = client.gameRenderer.mainCamera().getPosition();
         projectedLassoPoints.clear();
         List<SelectionMask.Point> worldPoints = projectedLassoPoints;
-        int stride = Math.max(1, (int) Math.ceil((double) lassoScreenPoints.size() / 240.0));
+        int stride = Math.max(1, (int) Math.ceil((double) lassoScreenPoints.size() / 128.0));
         for (int i = 0; i < lassoScreenPoints.size(); i += stride) {
             ScreenPoint point = lassoScreenPoints.get(i);
             Vec3 direction = screenRay(point.x(), point.y());
