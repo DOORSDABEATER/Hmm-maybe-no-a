@@ -40,6 +40,23 @@ public final class ServerEditorSessions {
             first = new BlockPos(selectionMask.bounds().minX(), selectionMask.bounds().minY(), selectionMask.bounds().minZ());
             second = new BlockPos(selectionMask.bounds().maxX(), selectionMask.bounds().maxY(), selectionMask.bounds().maxZ());
         }
+        public void addMaskBlocks(List<BlockPos> positions) {
+            if (positions == null) throw new IllegalArgumentException("Block list is missing");
+            if (lassoPoints.size() > 0) lassoPoints.clear();
+            java.util.LinkedHashSet<BlockPos> combined = new java.util.LinkedHashSet<>();
+            if (selectionMask != null) combined.addAll(selectionMask.blocks());
+            for (BlockPos pos : positions) {
+                if (pos == null) continue;
+                combined.add(pos.immutable());
+                if (combined.size() > SelectionMask.MAX_BLOCKS) {
+                    throw new IllegalArgumentException("3D lasso exceeds the " + SelectionMask.MAX_BLOCKS + " block limit");
+                }
+            }
+            selectionMask = SelectionMask.of(combined);
+            first = new BlockPos(selectionMask.bounds().minX(), selectionMask.bounds().minY(), selectionMask.bounds().minZ());
+            second = new BlockPos(selectionMask.bounds().maxX(), selectionMask.bounds().maxY(), selectionMask.bounds().maxZ());
+        }
+        public void clearMaskBlocks() { selectionMask = null; lassoPoints.clear(); }
         public SelectionMask selectionMask() { return selectionMask; }
         public BlockPos first() { return first; }
         public BlockPos second() { return second; }
