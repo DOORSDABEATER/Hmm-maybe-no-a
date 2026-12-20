@@ -3,7 +3,9 @@ package dev.doorsdabeater.axiomobile.editor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.UUID;\nimport java.util.ArrayList;\nimport java.util.List;
+import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Per-player server-authoritative editing state. */
@@ -18,7 +20,9 @@ public final class ServerEditorSessions {
     public static final class State {
         private BlockPos first;
         private BlockPos second;
-        private BlockClipboard clipboard;\n        private final List<SelectionMask.Point> lassoPoints = new ArrayList<>();\n        private SelectionMask selectionMask;
+        private BlockClipboard clipboard;
+        private final List<SelectionMask.Point> lassoPoints = new ArrayList<>();
+        private SelectionMask selectionMask;
         private final EditorHistory history = new EditorHistory(100);
 
         public void markFirst(BlockPos pos) { first = pos == null ? null : pos.immutable(); selectionMask = null; }
