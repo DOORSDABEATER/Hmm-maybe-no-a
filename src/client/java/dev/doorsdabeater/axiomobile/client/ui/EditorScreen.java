@@ -53,6 +53,7 @@ public final class EditorScreen extends Screen {
     private int settingY;
     private int settingValueY;
     private String notice = "Ready";
+    private boolean lassoDragging;
     private int actionLeft;
     private int actionWidth;
     private int actionHeight;
@@ -418,9 +419,12 @@ public final class EditorScreen extends Screen {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
                 if (EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
                     try {
+                        EditorSession.getInstance().clearLasso();
                         EditorSession.getInstance().addLassoPoint(target);
-                        notice = "Lasso point " + EditorSession.getInstance().lassoPoints().size() + " added";
+                        lassoDragging = true;
+                        notice = "Draw the lasso around the area, then release";
                     } catch (IllegalStateException ex) {
+                        lassoDragging = false;
                         notice = ex.getMessage();
                     }
                     return true;
@@ -575,6 +579,39 @@ public final class EditorScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (lassoDragging && event.button() == 0
+            && EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
+            Minecraft client = Minecraft.getInstance();
+            if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                try {
+                    EditorSession.getInstance().addLassoPoint(hit.getBlockPos());
+                    notice = "Drawing lasso · " + EditorSession.getInstance().lassoPoints().size() + " points";
+                } catch (IllegalStateException ex) {
+                    notice = ex.getMessage();
+                    lassoDragging = false;
+                }
+            }
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (lassoDragging && event.button() == 0) {
+            lassoDragging = false;
+            if (EditorSession.getInstance().lassoPoints().size() >= 3) {
+                return finishLasso();
+            }
+            notice = "Keep dragging to make a larger loop (3 points minimum)";
+            return true;
+        }
+        return super.mouseReleased(event);
     }
 
     @Override
