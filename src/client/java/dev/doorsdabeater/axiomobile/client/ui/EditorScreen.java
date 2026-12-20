@@ -4,7 +4,7 @@ import dev.doorsdabeater.axiomobile.client.AxiomobileClient;
 import dev.doorsdabeater.axiomobile.editor.BlockRegion;
 import dev.doorsdabeater.axiomobile.editor.EditorHistory;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
-import dev.doorsdabeater.axiomobile.editor.EditorTool;
+import dev.doorsdabeater.axiomobile.editor.EditorTool;\nimport dev.doorsdabeater.axiomobile.editor.SelectionMask;
 import dev.doorsdabeater.axiomobile.io.SchematicData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,7 +22,7 @@ public final class EditorScreen extends Screen {
     // Only expose tools that currently execute real editor operations. Prototype tools
     // stay out of the palette until their interaction and server operation are complete.
     private static final EditorTool[] TOOLS = {
-        EditorTool.SELECT, EditorTool.BOX_SELECT, EditorTool.MOVE, EditorTool.ROTATE,
+        EditorTool.SELECT, EditorTool.BOX_SELECT, EditorTool.LASSO, EditorTool.MOVE, EditorTool.ROTATE,
         EditorTool.RESIZE, EditorTool.STACK, EditorTool.MIRROR, EditorTool.DUPLICATE,
         EditorTool.COPY, EditorTool.PASTE, EditorTool.BRUSH, EditorTool.PAINT,
         EditorTool.SCULPT, EditorTool.SMOOTH, EditorTool.FILL, EditorTool.REPLACE, EditorTool.EYEDROPPER,
@@ -189,7 +189,7 @@ public final class EditorScreen extends Screen {
         } else {
             graphics.text(font, settingName, actionLeft, settingValueY + 6, 0xFFD6E4F8);
         }
-        String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
+        if (activeTool == EditorTool.LASSO) {\n            graphics.text(font, "POINTS  " + optionSession.lassoPoints().size() + " / 3 MIN", actionLeft, settingValueY + 24, 0xFF9EADC2);\n        }\n        String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
         String cornerB = optionSession.cornerB() == null ? "—" : optionSession.cornerB().toShortString();
         graphics.text(font, "A " + cornerA + "   B " + cornerB, actionLeft, settingValueY + 24, 0xFF9EADC2);
         EditorSession session = EditorSession.getInstance();
@@ -253,7 +253,7 @@ public final class EditorScreen extends Screen {
 
     private String actionLabel(int index) {
         EditorTool tool = EditorSession.getInstance().activeTool();
-        if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";
+        if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";\n        if (index == 1 && tool == EditorTool.LASSO) return "CANCEL LASSO";
         if (index == 2 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "SMOOTH TERRAIN";
         if (index == 1 && tool == EditorTool.FILL) return "ERASE SELECTION";
         if (index == 1 && tool == EditorTool.SELECT) return "CLEAR SELECTION";
@@ -280,7 +280,7 @@ public final class EditorScreen extends Screen {
             case STACK -> "STACK " + EditorSession.getInstance().stackCount() + " COPIES";
             case COPY -> "COPY SELECTION";
             case PASTE -> "PASTE AT PLAYER";
-            case SELECT, BOX_SELECT -> "MARK CORNER A";
+            case LASSO -> "FINISH LASSO";\n            case SELECT, BOX_SELECT -> "MARK CORNER A";
             default -> ACTION_LABELS[index];
         };
     }
@@ -313,6 +313,30 @@ public final class EditorScreen extends Screen {
         }
         sendServerCommand(command, actionLabel(0));
         return true;
+    }
+
+    private boolean finishLasso() {
+        EditorSession session = EditorSession.getInstance();
+        var points = session.lassoPoints();
+        if (points.size() < 3) {
+            notice = "Lasso needs at least 3 distinct points";
+            return true;
+        }
+        try {
+            SelectionMask mask = SelectionMask.lasso(points, session.lassoMinY(), session.lassoMaxY());
+            sendServerCommand("axm mask clear", "STARTING LASSO");
+            for (SelectionMask.Point point : points) {
+                sendServerCommand("axm mask point " + point.x() + " " + point.z(), "ADDING LASSO POINT");
+            }
+            sendServerCommand("axm mask finish " + session.lassoMinY() + " " + session.lassoMaxY(),
+                "LASSO SELECTED " + mask.size() + " BLOCKS");
+            session.setSelection(mask.bounds());
+            session.clearLasso();
+            return true;
+        } catch (IllegalArgumentException ex) {
+            notice = "Lasso: " + ex.getMessage();
+            return true;
+        }
     }
 
     private String selectionMarkCommand(boolean first) {
@@ -386,6 +410,15 @@ public final class EditorScreen extends Screen {
             if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
+                if (EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
+                    try {
+                        EditorSession.getInstance().addLassoPoint(target);
+                        notice = "Lasso point " + EditorSession.getInstance().lassoPoints().size() + " added";
+                    } catch (IllegalStateException ex) {
+                        notice = ex.getMessage();
+                    }
+                    return true;
+                }
                 EditorSession session = EditorSession.getInstance();
                 boolean first;
                 if (session.activeTool() == EditorTool.BOX_SELECT) {
@@ -448,6 +481,11 @@ public final class EditorScreen extends Screen {
                 && index < ACTION_LABELS.length && mouseX >= x && mouseX <= x + actionWidth
                 && mouseY >= y && mouseY <= y + actionHeight) {
                 if (index == 0 && executeActiveTool()) return true;
+                if (index == 1 && EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
+                    EditorSession.getInstance().clearLasso();
+                    sendServerCommand("axm mask clear", "LASSO CANCELLED");
+                    return true;
+                }
                 if (index == 1 && (EditorSession.getInstance().activeTool() == EditorTool.TERRAIN
                     || EditorSession.getInstance().activeTool() == EditorTool.SCULPT)) {
                     sendServerCommand("axm terrain lower " + EditorSession.getInstance().terrainRadius(), "LOWER TERRAIN");
