@@ -12,6 +12,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.BlockPos;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Responsive Axiomobile editor shell.
@@ -54,6 +58,9 @@ public final class EditorScreen extends Screen {
     private int settingValueY;
     private String notice = "Ready";
     private boolean lassoDragging;
+    private final List<ScreenPoint> lassoScreenPoints = new ArrayList<>();
+    private int lassoPlaneY;
+    private record ScreenPoint(double x, double y) {}
     private int actionLeft;
     private int actionWidth;
     private int actionHeight;
@@ -233,6 +240,18 @@ public final class EditorScreen extends Screen {
                 x + actionWidth / 2, y + (actionHeight - 8) / 2, 0xFFF1F5FC);
         }
 
+        // Freehand lasso is a true screen-space overlay: draw the user's finger/mouse path
+        // above the world and editor chrome while the gesture is active.
+        if (lassoDragging && lassoScreenPoints.size() > 1) {
+            for (int i = 1; i < lassoScreenPoints.size(); i++) {
+                ScreenPoint a = lassoScreenPoints.get(i - 1);
+                ScreenPoint b = lassoScreenPoints.get(i);
+                drawLassoSegment(graphics, a, b, 0xFF62C5FF);
+            }
+            ScreenPoint last = lassoScreenPoints.get(lassoScreenPoints.size() - 1);
+            graphics.fill((int) last.x() - 3, (int) last.y() - 3, (int) last.x() + 4, (int) last.y() + 4, 0xFFFFD166);
+        }
+
         // Footer/status strip.
         graphics.fill(panelLeft, bottom - FOOTER_HEIGHT, right, bottom, 0xFF202A3B);
         graphics.text(font, "TOOL  /  " + session.activeTool().displayName().toUpperCase(),
@@ -322,6 +341,65 @@ public final class EditorScreen extends Screen {
         return true;
     }
 
+    private void drawLassoSegment(GuiGraphicsExtractor graphics, ScreenPoint a, ScreenPoint b, int color) {
+        double dx = b.x() - a.x();
+        double dy = b.y() - a.y();
+        int steps = Math.max(1, (int) Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps;
+            int x = (int) Math.round(a.x() + dx * t);
+            int y = (int) Math.round(a.y() + dy * t);
+            graphics.fill(x - 1, y - 1, x + 2, y + 2, color);
+        }
+    }
+
+    private Vec3 screenRay(double screenX, double screenY) {
+        Minecraft client = Minecraft.getInstance();
+        var camera = client.gameRenderer.mainCamera();
+        Vec3 forward = camera.getLookVector();
+        Vec3 up = camera.getUpVector();
+        Vec3 left = camera.getLeftVector();
+        double nx = (screenX / Math.max(1, width)) * 2.0 - 1.0;
+        double ny = 1.0 - (screenY / Math.max(1, height)) * 2.0;
+        double fov = Math.toRadians(client.options.fov().get());
+        double tangent = Math.tan(fov * 0.5);
+        double aspect = (double) width / Math.max(1, height);
+        Vec3 right = left.scale(-1.0);
+        return forward.add(right.scale(nx * tangent * aspect)).add(up.scale(ny * tangent)).normalize();
+    }
+
+    private SelectionMask buildScreenLassoMask() {
+        if (lassoScreenPoints.size() < 3) throw new IllegalArgumentException("Draw a closed loop with at least 3 points");
+        Minecraft client = Minecraft.getInstance();
+        Vec3 origin = client.gameRenderer.mainCamera().getPosition();
+        List<SelectionMask.Point> worldPoints = new ArrayList<>();
+        int stride = Math.max(1, (int) Math.ceil((double) lassoScreenPoints.size() / 240.0));
+        for (int i = 0; i < lassoScreenPoints.size(); i += stride) {
+            ScreenPoint point = lassoScreenPoints.get(i);
+            Vec3 direction = screenRay(point.x(), point.y());
+            double dy = direction.y;
+            if (Math.abs(dy) < 1.0E-6) continue;
+            double distance = (lassoPlaneY - origin.y) / dy;
+            if (distance <= 0 || distance > 512) continue;
+            Vec3 hit = origin.add(direction.scale(distance));
+            SelectionMask.Point worldPoint = new SelectionMask.Point(BlockPos.containing(hit.x, 0, hit.z).getX(),
+                BlockPos.containing(hit.x, 0, hit.z).getZ());
+            if (worldPoints.isEmpty() || !worldPoints.get(worldPoints.size() - 1).equals(worldPoint)) worldPoints.add(worldPoint);
+        }
+        ScreenPoint last = lassoScreenPoints.get(lassoScreenPoints.size() - 1);
+        Vec3 direction = screenRay(last.x(), last.y());
+        if (Math.abs(direction.y) > 1.0E-6) {
+            double distance = (lassoPlaneY - origin.y) / direction.y;
+            if (distance > 0 && distance <= 512) {
+                Vec3 hit = origin.add(direction.scale(distance));
+                SelectionMask.Point point = new SelectionMask.Point(BlockPos.containing(hit.x, 0, hit.z).getX(),
+                    BlockPos.containing(hit.x, 0, hit.z).getZ());
+                if (worldPoints.isEmpty() || !worldPoints.get(worldPoints.size() - 1).equals(point)) worldPoints.add(point);
+            }
+        }
+        return SelectionMask.lasso(worldPoints, lassoPlaneY, lassoPlaneY);
+    }
+
     private boolean finishLasso() {
         EditorSession session = EditorSession.getInstance();
         var points = session.lassoPoints();
@@ -330,7 +408,7 @@ public final class EditorScreen extends Screen {
             return true;
         }
         try {
-            SelectionMask mask = SelectionMask.lasso(points, session.lassoMinY(), session.lassoMaxY());
+            SelectionMask mask = buildScreenLassoMask();
             sendServerCommand("axm mask clear", "STARTING LASSO");
             for (SelectionMask.Point point : points) {
                 sendServerCommand("axm mask point " + point.x() + " " + point.z(), "ADDING LASSO POINT");
@@ -418,15 +496,11 @@ public final class EditorScreen extends Screen {
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
                 if (EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
-                    try {
-                        EditorSession.getInstance().clearLasso();
-                        EditorSession.getInstance().addLassoPoint(target);
-                        lassoDragging = true;
-                        notice = "Draw the lasso around the area, then release";
-                    } catch (IllegalStateException ex) {
-                        lassoDragging = false;
-                        notice = ex.getMessage();
-                    }
+                    lassoScreenPoints.clear();
+                    lassoScreenPoints.add(new ScreenPoint(mouseX, mouseY));
+                    lassoPlaneY = target.getY() + 1;
+                    lassoDragging = true;
+                    notice = "Freehand lasso · draw around the visible area, release to select";
                     return true;
                 }
                 EditorSession session = EditorSession.getInstance();
@@ -585,17 +659,13 @@ public final class EditorScreen extends Screen {
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (lassoDragging && event.button() == 0
             && EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
-            Minecraft client = Minecraft.getInstance();
-            if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
-                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
-                try {
-                    EditorSession.getInstance().addLassoPoint(hit.getBlockPos());
-                    notice = "Drawing lasso · " + EditorSession.getInstance().lassoPoints().size() + " points";
-                } catch (IllegalStateException ex) {
-                    notice = ex.getMessage();
-                    lassoDragging = false;
-                }
+            double x = event.x();
+            double y = event.y();
+            ScreenPoint previous = lassoScreenPoints.isEmpty() ? null : lassoScreenPoints.get(lassoScreenPoints.size() - 1);
+            if (previous == null || Math.hypot(x - previous.x(), y - previous.y()) >= 2.0) {
+                if (lassoScreenPoints.size() < 1024) lassoScreenPoints.add(new ScreenPoint(x, y));
             }
+            notice = "Freehand lasso · " + lassoScreenPoints.size() + " screen points";
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -605,11 +675,15 @@ public final class EditorScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (lassoDragging && event.button() == 0) {
             lassoDragging = false;
-            if (EditorSession.getInstance().lassoPoints().size() >= 3) {
-                return finishLasso();
+            try {
+                boolean result = finishLasso();
+                lassoScreenPoints.clear();
+                return result;
+            } catch (IllegalArgumentException ex) {
+                notice = "Lasso projection: " + ex.getMessage();
+                lassoScreenPoints.clear();
+                return true;
             }
-            notice = "Keep dragging to make a larger loop (3 points minimum)";
-            return true;
         }
         return super.mouseReleased(event);
     }
