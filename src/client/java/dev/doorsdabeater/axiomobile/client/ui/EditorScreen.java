@@ -200,7 +200,7 @@ public final class EditorScreen extends Screen {
             graphics.text(font, settingName, actionLeft, settingValueY + 6, 0xFFD6E4F8);
         }
         if (activeTool == EditorTool.LASSO) {
-            graphics.text(font, "POINTS  " + optionSession.lassoPoints().size() + " / 3 MIN", actionLeft, settingValueY + 24, 0xFF9EADC2);
+            graphics.text(font, "SCREEN POINTS  " + lassoScreenPoints.size(), actionLeft, settingValueY + 24, 0xFF9EADC2);
         }
         String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
         String cornerB = optionSession.cornerB() == null ? "—" : optionSession.cornerB().toShortString();
@@ -372,6 +372,19 @@ public final class EditorScreen extends Screen {
         return forward.add(right.scale(nx * tangent * aspect)).add(up.scale(ny * tangent)).normalize();
     }
 
+    private net.minecraft.world.phys.BlockHitResult screenBlockHit(double screenX, double screenY) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || client.player == null) return null;
+        Vec3 origin = client.gameRenderer.mainCamera().getPosition();
+        Vec3 direction = screenRay(screenX, screenY);
+        Vec3 end = origin.add(direction.scale(512.0));
+        var hit = client.level.clip(new net.minecraft.world.level.ClipContext(origin, end,
+            net.minecraft.world.level.ClipContext.Block.OUTLINE,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, client.player));
+        return hit instanceof net.minecraft.world.phys.BlockHitResult blockHit
+            && blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? blockHit : null;
+    }
+
     private SelectionMask buildScreenLassoMask() {
         if (lassoScreenPoints.size() < 3) throw new IllegalArgumentException("Draw a closed loop with at least 3 points");
         Minecraft client = Minecraft.getInstance();
@@ -496,18 +509,23 @@ public final class EditorScreen extends Screen {
                 } else { notice = "Aim at a block to sample it"; }
                 return true;
             }
+            if (EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
+                net.minecraft.world.phys.BlockHitResult startHit = screenBlockHit(mouseX, mouseY);
+                if (startHit == null) {
+                    notice = "Start the lasso on a visible block";
+                    return true;
+                }
+                lassoScreenPoints.clear();
+                projectedLassoPoints.clear();
+                lassoScreenPoints.add(new ScreenPoint(mouseX, mouseY));
+                lassoPlaneY = startHit.getBlockPos().getY() + 1;
+                lassoDragging = true;
+                notice = "Freehand lasso · draw around the visible area, release to select";
+                return true;
+            }
             if (client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
-                if (EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
-                    lassoScreenPoints.clear();
-                    projectedLassoPoints.clear();
-                    lassoScreenPoints.add(new ScreenPoint(mouseX, mouseY));
-                    lassoPlaneY = target.getY() + 1;
-                    lassoDragging = true;
-                    notice = "Freehand lasso · draw around the visible area, release to select";
-                    return true;
-                }
                 EditorSession session = EditorSession.getInstance();
                 boolean first;
                 if (session.activeTool() == EditorTool.BOX_SELECT) {
