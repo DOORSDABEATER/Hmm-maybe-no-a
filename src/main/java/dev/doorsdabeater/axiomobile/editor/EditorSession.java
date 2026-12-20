@@ -1,6 +1,6 @@
 package dev.doorsdabeater.axiomobile.editor;
 
-import dev.doorsdabeater.axiomobile.io.SchematicData;
+import dev.doorsdabeater.axiomobile.io.SchematicData;\nimport java.util.ArrayList;\nimport java.util.List;
 
 /** Client-side editor state shared by the UI and world-editing tools. */
 public final class EditorSession {
@@ -10,7 +10,7 @@ public final class EditorSession {
     private BlockRegion selection;
     private net.minecraft.core.BlockPos cornerA;
     private net.minecraft.core.BlockPos cornerB;
-    private BlockClipboard clipboard;
+    private BlockClipboard clipboard;\n    private final List<SelectionMask.Point> lassoPoints = new ArrayList<>();\n    private int lassoMinY = Integer.MAX_VALUE;\n    private int lassoMaxY = Integer.MIN_VALUE;
     private final EditorHistory history = new EditorHistory(100);
     private SchematicData loadedSchematic;
     private int brushRadius = 3;
@@ -38,7 +38,25 @@ public final class EditorSession {
     }
     public net.minecraft.core.BlockPos cornerA() { return cornerA; }
     public net.minecraft.core.BlockPos cornerB() { return cornerB; }
-    public void clearSelection() { selection = null; cornerA = null; cornerB = null; }
+    public void clearSelection() { selection = null; cornerA = null; cornerB = null; clearLasso(); }
+    public void addLassoPoint(net.minecraft.core.BlockPos pos) {
+        if (pos == null) return;
+        if (lassoPoints.size() >= 256) throw new IllegalStateException("Lasso is limited to 256 points");
+        SelectionMask.Point point = new SelectionMask.Point(pos.getX(), pos.getZ());
+        if (lassoPoints.isEmpty() || !lassoPoints.get(lassoPoints.size() - 1).equals(point)) {
+            lassoPoints.add(point);
+        }
+        lassoMinY = Math.min(lassoMinY, pos.getY());
+        lassoMaxY = Math.max(lassoMaxY, pos.getY());
+    }
+    public List<SelectionMask.Point> lassoPoints() { return List.copyOf(lassoPoints); }
+    public int lassoMinY() { return lassoMinY; }
+    public int lassoMaxY() { return lassoMaxY; }
+    public void clearLasso() {
+        lassoPoints.clear();
+        lassoMinY = Integer.MAX_VALUE;
+        lassoMaxY = Integer.MIN_VALUE;
+    }
     public BlockClipboard clipboard() { return clipboard; }
     public void setClipboard(BlockClipboard clipboard) { this.clipboard = clipboard; }
     public EditorHistory history() { return history; }
