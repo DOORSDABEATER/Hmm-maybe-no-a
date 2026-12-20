@@ -7,7 +7,7 @@ public final class EditorSession {
     private static final EditorSession INSTANCE = new EditorSession();
 
     private EditorTool activeTool = EditorTool.SELECT;
-    private BlockRegion selection;
+    private BlockRegion selection;\n    private SelectionMask selectionMask;
     private net.minecraft.core.BlockPos cornerA;
     private net.minecraft.core.BlockPos cornerB;
     private BlockClipboard clipboard;\n    private final List<SelectionMask.Point> lassoPoints = new ArrayList<>();\n    private int lassoMinY = Integer.MAX_VALUE;\n    private int lassoMaxY = Integer.MIN_VALUE;
@@ -28,7 +28,7 @@ public final class EditorSession {
     public EditorTool activeTool() { return activeTool; }
     public void setActiveTool(EditorTool tool) { activeTool = tool; }
     public BlockRegion selection() { return selection; }
-    public void setSelection(BlockRegion selection) { this.selection = selection; }
+    public void setSelection(BlockRegion selection) { this.selection = selection; this.selectionMask = null; }\n    public SelectionMask selectionMask() { return selectionMask; }\n    public void setSelectionMask(SelectionMask mask) { this.selectionMask = mask; this.selection = mask == null ? null : mask.bounds(); }
     public void markCorner(boolean first, net.minecraft.core.BlockPos position) {
         if (first) cornerA = position == null ? null : position.immutable();
         else cornerB = position == null ? null : position.immutable();
@@ -38,7 +38,7 @@ public final class EditorSession {
     }
     public net.minecraft.core.BlockPos cornerA() { return cornerA; }
     public net.minecraft.core.BlockPos cornerB() { return cornerB; }
-    public void clearSelection() { selection = null; cornerA = null; cornerB = null; clearLasso(); }
+    public void clearSelection() { selection = null; selectionMask = null; cornerA = null; cornerB = null; clearLasso(); }
     public void addLassoPoint(net.minecraft.core.BlockPos pos) {
         if (pos == null) return;
         if (lassoPoints.size() >= 256) throw new IllegalStateException("Lasso is limited to 256 points");
