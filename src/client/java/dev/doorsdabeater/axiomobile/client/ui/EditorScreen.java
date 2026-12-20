@@ -59,6 +59,7 @@ public final class EditorScreen extends Screen {
     private String notice = "Ready";
     private boolean lassoDragging;
     private final List<ScreenPoint> lassoScreenPoints = new ArrayList<>();
+    private final List<SelectionMask.Point> projectedLassoPoints = new ArrayList<>();
     private int lassoPlaneY;
     private record ScreenPoint(double x, double y) {}
     private int actionLeft;
@@ -356,9 +357,12 @@ public final class EditorScreen extends Screen {
     private Vec3 screenRay(double screenX, double screenY) {
         Minecraft client = Minecraft.getInstance();
         var camera = client.gameRenderer.mainCamera();
-        Vec3 forward = camera.getLookVector();
-        Vec3 up = camera.getUpVector();
-        Vec3 left = camera.getLeftVector();
+        var lookVector = camera.getLookVector();
+        var upVector = camera.getUpVector();
+        var leftVector = camera.getLeftVector();
+        Vec3 forward = new Vec3(lookVector.x(), lookVector.y(), lookVector.z());
+        Vec3 up = new Vec3(upVector.x(), upVector.y(), upVector.z());
+        Vec3 left = new Vec3(leftVector.x(), leftVector.y(), leftVector.z());
         double nx = (screenX / Math.max(1, width)) * 2.0 - 1.0;
         double ny = 1.0 - (screenY / Math.max(1, height)) * 2.0;
         double fov = Math.toRadians(client.options.fov().get());
@@ -372,7 +376,8 @@ public final class EditorScreen extends Screen {
         if (lassoScreenPoints.size() < 3) throw new IllegalArgumentException("Draw a closed loop with at least 3 points");
         Minecraft client = Minecraft.getInstance();
         Vec3 origin = client.gameRenderer.mainCamera().getPosition();
-        List<SelectionMask.Point> worldPoints = new ArrayList<>();
+        projectedLassoPoints.clear();
+        List<SelectionMask.Point> worldPoints = projectedLassoPoints;
         int stride = Math.max(1, (int) Math.ceil((double) lassoScreenPoints.size() / 240.0));
         for (int i = 0; i < lassoScreenPoints.size(); i += stride) {
             ScreenPoint point = lassoScreenPoints.get(i);
@@ -402,18 +407,17 @@ public final class EditorScreen extends Screen {
 
     private boolean finishLasso() {
         EditorSession session = EditorSession.getInstance();
-        var points = session.lassoPoints();
-        if (points.size() < 3) {
-            notice = "Lasso needs at least 3 distinct points";
-            return true;
-        }
         try {
             SelectionMask mask = buildScreenLassoMask();
+            if (projectedLassoPoints.size() < 3) {
+                notice = "Lasso needs 3 or more points that intersect the target plane";
+                return true;
+            }
             sendServerCommand("axm mask clear", "STARTING LASSO");
-            for (SelectionMask.Point point : points) {
+            for (SelectionMask.Point point : projectedLassoPoints) {
                 sendServerCommand("axm mask point " + point.x() + " " + point.z(), "ADDING LASSO POINT");
             }
-            sendServerCommand("axm mask finish " + session.lassoMinY() + " " + session.lassoMaxY(),
+            sendServerCommand("axm mask finish " + lassoPlaneY + " " + lassoPlaneY,
                 "LASSO SELECTED " + mask.size() + " BLOCKS");
             session.setSelectionMask(mask);
             session.clearLasso();
@@ -497,6 +501,7 @@ public final class EditorScreen extends Screen {
                 net.minecraft.core.BlockPos target = hit.getBlockPos();
                 if (EditorSession.getInstance().activeTool() == EditorTool.LASSO) {
                     lassoScreenPoints.clear();
+                    projectedLassoPoints.clear();
                     lassoScreenPoints.add(new ScreenPoint(mouseX, mouseY));
                     lassoPlaneY = target.getY() + 1;
                     lassoDragging = true;
@@ -678,10 +683,12 @@ public final class EditorScreen extends Screen {
             try {
                 boolean result = finishLasso();
                 lassoScreenPoints.clear();
+                projectedLassoPoints.clear();
                 return result;
             } catch (IllegalArgumentException ex) {
                 notice = "Lasso projection: " + ex.getMessage();
                 lassoScreenPoints.clear();
+                projectedLassoPoints.clear();
                 return true;
             }
         }
