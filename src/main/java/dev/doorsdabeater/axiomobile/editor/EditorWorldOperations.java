@@ -31,6 +31,36 @@ public final class EditorWorldOperations {
         return BlockClipboard.capture(level, region);
     }
 
+    public static void fill(LevelAccessor level, SelectionMask mask, BlockState replacement,
+                            EditorHistory history) {
+        if (mask.size() > MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Selection mask exceeds the operation safety limit");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        for (BlockPos pos : mask.blocks()) {
+            before.put(pos, level.getBlockState(pos));
+            after.put(pos, replacement);
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Fill " + before.size() + " lasso-selected blocks"));
+    }
+
+    public static int replace(LevelAccessor level, SelectionMask mask, BlockState target,
+                              BlockState replacement, EditorHistory history) {
+        if (mask.size() > MAX_BLOCKS_PER_OPERATION) throw new IllegalArgumentException("Selection mask exceeds the operation safety limit");
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> after = new LinkedHashMap<>();
+        for (BlockPos pos : mask.blocks()) {
+            BlockState current = level.getBlockState(pos);
+            if (current.equals(target)) {
+                before.put(pos, current);
+                after.put(pos, replacement);
+            }
+        }
+        if (!before.isEmpty()) history.execute(new BlockSnapshotOperation(level, before, after,
+            "Replace " + before.size() + " lasso-selected blocks"));
+        return before.size();
+    }
+
     public static void fill(LevelAccessor level, BlockRegion region, BlockState replacement,
                             EditorHistory history) {
         checkSize(region);
