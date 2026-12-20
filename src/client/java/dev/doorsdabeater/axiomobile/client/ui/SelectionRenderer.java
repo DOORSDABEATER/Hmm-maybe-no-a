@@ -1,7 +1,8 @@
 package dev.doorsdabeater.axiomobile.client.ui;
 
 import dev.doorsdabeater.axiomobile.editor.BlockRegion;
-import dev.doorsdabeater.axiomobile.editor.EditorSession;\nimport dev.doorsdabeater.axiomobile.editor.SelectionMask;
+import dev.doorsdabeater.axiomobile.editor.EditorSession;
+import dev.doorsdabeater.axiomobile.editor.SelectionMask;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
