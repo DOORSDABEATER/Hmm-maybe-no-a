@@ -4,7 +4,8 @@ import dev.doorsdabeater.axiomobile.client.AxiomobileClient;
 import dev.doorsdabeater.axiomobile.editor.BlockRegion;
 import dev.doorsdabeater.axiomobile.editor.EditorHistory;
 import dev.doorsdabeater.axiomobile.editor.EditorSession;
-import dev.doorsdabeater.axiomobile.editor.EditorTool;\nimport dev.doorsdabeater.axiomobile.editor.SelectionMask;
+import dev.doorsdabeater.axiomobile.editor.EditorTool;
+import dev.doorsdabeater.axiomobile.editor.SelectionMask;
 import dev.doorsdabeater.axiomobile.io.SchematicData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -189,7 +190,10 @@ public final class EditorScreen extends Screen {
         } else {
             graphics.text(font, settingName, actionLeft, settingValueY + 6, 0xFFD6E4F8);
         }
-        if (activeTool == EditorTool.LASSO) {\n            graphics.text(font, "POINTS  " + optionSession.lassoPoints().size() + " / 3 MIN", actionLeft, settingValueY + 24, 0xFF9EADC2);\n        }\n        String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
+        if (activeTool == EditorTool.LASSO) {
+            graphics.text(font, "POINTS  " + optionSession.lassoPoints().size() + " / 3 MIN", actionLeft, settingValueY + 24, 0xFF9EADC2);
+        }
+        String cornerA = optionSession.cornerA() == null ? "—" : optionSession.cornerA().toShortString();
         String cornerB = optionSession.cornerB() == null ? "—" : optionSession.cornerB().toShortString();
         graphics.text(font, "A " + cornerA + "   B " + cornerB, actionLeft, settingValueY + 24, 0xFF9EADC2);
         EditorSession session = EditorSession.getInstance();
@@ -253,7 +257,8 @@ public final class EditorScreen extends Screen {
 
     private String actionLabel(int index) {
         EditorTool tool = EditorSession.getInstance().activeTool();
-        if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";\n        if (index == 1 && tool == EditorTool.LASSO) return "CANCEL LASSO";
+        if (index == 1 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "LOWER TERRAIN";
+        if (index == 1 && tool == EditorTool.LASSO) return "CANCEL LASSO";
         if (index == 2 && (tool == EditorTool.TERRAIN || tool == EditorTool.SCULPT)) return "SMOOTH TERRAIN";
         if (index == 1 && tool == EditorTool.FILL) return "ERASE SELECTION";
         if (index == 1 && tool == EditorTool.SELECT) return "CLEAR SELECTION";
@@ -280,7 +285,8 @@ public final class EditorScreen extends Screen {
             case STACK -> "STACK " + EditorSession.getInstance().stackCount() + " COPIES";
             case COPY -> "COPY SELECTION";
             case PASTE -> "PASTE AT PLAYER";
-            case LASSO -> "FINISH LASSO";\n            case SELECT, BOX_SELECT -> "MARK CORNER A";
+            case LASSO -> "FINISH LASSO";
+            case SELECT, BOX_SELECT -> "MARK CORNER A";
             default -> ACTION_LABELS[index];
         };
     }
