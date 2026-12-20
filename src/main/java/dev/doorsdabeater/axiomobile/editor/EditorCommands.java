@@ -71,6 +71,18 @@ public final class EditorCommands {
                                 .executes(ctx -> addMaskPoint(ctx.getSource().getPlayerOrException(),
                                     IntegerArgumentType.getInteger(ctx, "x"),
                                     IntegerArgumentType.getInteger(ctx, "z"))))))
+                    .then(Commands.literal("block")
+                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                            .then(Commands.argument("y", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                    .executes(ctx -> addMaskBlock(ctx.getSource().getPlayerOrException(),
+                                        IntegerArgumentType.getInteger(ctx, "x"),
+                                        IntegerArgumentType.getInteger(ctx, "y"),
+                                        IntegerArgumentType.getInteger(ctx, "z")))))))
+                    .then(Commands.literal("blocks")
+                        .then(Commands.argument("positions", StringArgumentType.greedyString())
+                            .executes(ctx -> addMaskBlocks(ctx.getSource().getPlayerOrException(),
+                                StringArgumentType.getString(ctx, "positions")))))
                     .then(Commands.literal("finish")
                         .then(Commands.argument("minY", IntegerArgumentType.integer())
                             .then(Commands.argument("maxY", IntegerArgumentType.integer())
@@ -190,6 +202,34 @@ public final class EditorCommands {
         state.markSecond(null);
         player.sendSystemMessage(Component.literal("Lasso selection cleared."));
         return 1;
+    }
+
+    private static int addMaskBlock(ServerPlayer player, int x, int y, int z) {
+        try {
+            ServerEditorSessions.get(player).addMaskBlocks(java.util.List.of(new BlockPos(x, y, z)));
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int addMaskBlocks(ServerPlayer player, String encoded) {
+        try {
+            String[] entries = encoded.split(";");
+            if (entries.length > 16) throw new IllegalArgumentException("A mask batch is limited to 16 blocks");
+            java.util.List<BlockPos> positions = new java.util.ArrayList<>(entries.length);
+            for (String entry : entries) {
+                String[] xyz = entry.split(",", -1);
+                if (xyz.length != 3) throw new IllegalArgumentException("Invalid 3D mask coordinate");
+                positions.add(new BlockPos(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
+            }
+            ServerEditorSessions.get(player).addMaskBlocks(positions);
+            return positions.size();
+        } catch (NumberFormatException | IllegalArgumentException ex) {
+            player.sendSystemMessage(Component.literal("Axiomobile: " + ex.getMessage()));
+            return 0;
+        }
     }
 
     private static int addMaskPoint(ServerPlayer player, int x, int z) {
