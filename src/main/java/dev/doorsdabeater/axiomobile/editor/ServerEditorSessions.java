@@ -27,6 +27,20 @@ public final class ServerEditorSessions {
 
         public void markFirst(BlockPos pos) { first = pos == null ? null : pos.immutable(); selectionMask = null; }
         public void markSecond(BlockPos pos) { second = pos == null ? null : pos.immutable(); selectionMask = null; }
+        public void clearLassoPoints() { lassoPoints.clear(); selectionMask = null; }
+        public void addLassoPoint(int x, int z) {
+            if (lassoPoints.size() >= 256) throw new IllegalArgumentException("Lasso is limited to 256 points");
+            SelectionMask.Point point = new SelectionMask.Point(x, z);
+            if (lassoPoints.isEmpty() || !lassoPoints.get(lassoPoints.size() - 1).equals(point)) {
+                lassoPoints.add(point);
+            }
+        }
+        public void finishLasso(int minY, int maxY) {
+            selectionMask = SelectionMask.lasso(List.copyOf(lassoPoints), minY, maxY);
+            first = new BlockPos(selectionMask.bounds().minX(), selectionMask.bounds().minY(), selectionMask.bounds().minZ());
+            second = new BlockPos(selectionMask.bounds().maxX(), selectionMask.bounds().maxY(), selectionMask.bounds().maxZ());
+        }
+        public SelectionMask selectionMask() { return selectionMask; }
         public BlockPos first() { return first; }
         public BlockPos second() { return second; }
         public BlockRegion selection() {
