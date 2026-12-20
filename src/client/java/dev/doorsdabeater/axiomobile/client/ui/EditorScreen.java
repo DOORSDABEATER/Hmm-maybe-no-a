@@ -357,9 +357,9 @@ public final class EditorScreen extends Screen {
     private Vec3 screenRay(double screenX, double screenY) {
         Minecraft client = Minecraft.getInstance();
         var camera = client.gameRenderer.mainCamera();
-        var lookVector = camera.getLookVector();
-        var upVector = camera.getUpVector();
-        var leftVector = camera.getLeftVector();
+        var lookVector = camera.lookVector();
+        var upVector = camera.upVector();
+        var leftVector = camera.leftVector();
         Vec3 forward = new Vec3(lookVector.x(), lookVector.y(), lookVector.z());
         Vec3 up = new Vec3(upVector.x(), upVector.y(), upVector.z());
         Vec3 left = new Vec3(leftVector.x(), leftVector.y(), leftVector.z());
@@ -375,7 +375,7 @@ public final class EditorScreen extends Screen {
     private net.minecraft.world.phys.BlockHitResult screenBlockHit(double screenX, double screenY) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null || client.player == null) return null;
-        Vec3 origin = client.gameRenderer.mainCamera().getPosition();
+        Vec3 origin = client.gameRenderer.mainCamera().position();
         Vec3 direction = screenRay(screenX, screenY);
         Vec3 end = origin.add(direction.scale(512.0));
         var hit = client.level.clip(new net.minecraft.world.level.ClipContext(origin, end,
