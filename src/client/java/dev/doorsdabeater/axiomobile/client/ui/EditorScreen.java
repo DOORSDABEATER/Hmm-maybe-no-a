@@ -357,7 +357,7 @@ public final class EditorScreen extends Screen {
     private Vec3 screenRay(double screenX, double screenY) {
         Minecraft client = Minecraft.getInstance();
         var camera = client.gameRenderer.mainCamera();
-        var lookVector = camera.lookVector();
+        var lookVector = camera.forwardVector();
         var upVector = camera.upVector();
         var leftVector = camera.leftVector();
         Vec3 forward = new Vec3(lookVector.x(), lookVector.y(), lookVector.z());
