@@ -443,6 +443,22 @@ public final class EditorScreen extends Screen {
             var hit = screenBlockHit(point.x(), point.y());
             if (hit != null) selected.add(hit.getBlockPos().immutable());
         }
+        // Integrate the precise screen-space gesture sampler with the existing depth-aware mask.
+        // Keep the existing mask size bound for the server command transport.
+        var gesture = new dev.doorsdabeater.axiomobile.client.interaction.PreciseSelectionGesture();
+        var firstPoint = lassoScreenPoints.get(0);
+        gesture.begin(dev.doorsdabeater.axiomobile.client.interaction.PreciseSelectionGesture.Mode.LASSO,
+            firstPoint.x(), firstPoint.y());
+        for (int i = 1; i < lassoScreenPoints.size(); i++) {
+            var p = lassoScreenPoints.get(i);
+            gesture.move(p.x(), p.y());
+        }
+        var precise = gesture.finish(client,
+            dev.doorsdabeater.axiomobile.client.interaction.EditorInteractionController.getInstance().raycastEngine(), 0L);
+        for (BlockPos pos : precise) {
+            if (selected.size() >= 512) break;
+            if (!client.level.getBlockState(pos).isAir()) selected.add(pos.immutable());
+        }
         if (selected.isEmpty()) throw new IllegalArgumentException("The lasso did not pass over any selectable blocks");
         return SelectionMask.of(selected);
     }
